@@ -1,0 +1,29 @@
+FindIt - Lost & Found Management System (Team 14)
+
+HOW TO RUN
+
+1. Database: open Database/FindIt_database.sql in SSMS and press Execute.
+   It creates the FindIt database, the 15 tables and the sample data.
+   If a FindIt database already exists, back it up if you need it and delete it first.
+
+2. Connection string: open Findit/appsettings.json and change "Server=..." to your
+   SQL Server name. The database name is FindIt.
+
+3. Open Findit.slnx in Visual Studio and press F5. The project targets .NET 10.
+   To run it on .NET 7, edit Findit/Findit.csproj: change net10.0 to net7.0 and
+   Microsoft.Data.SqlClient to version 5.1.5.
+
+SAMPLE ACCOUNTS
+   Administrator   : mona.khaled@zewailcity.edu.eg
+   Staff Member    : karim.fathy@zewailcity.edu.eg
+   Registered User : nour.hassan@zewailcity.edu.eg
+   The password is written in Database/FindIt_database.sql, in the comment above
+   the USERS rows.
+
+FILES IN THE DATABASE FOLDER
+   FindIt_database.sql : creates the database and the sample data
+   queries.sql         : the queries used by each screen (for reading, not for running)
+
+NOTE
+   Forgot Password sends a code by Gmail. It needs a sender address and an app password
+   in the "Email" section of Findit/appsettings.json. They are left empty on purpose.
