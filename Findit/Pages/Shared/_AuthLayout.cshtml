@@ -4,12 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - FindIt</title>
+    <link rel="icon" href="~/images/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
 </head>
 <body class="light-mode">
     @RenderBody()
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // same saved choice as _Layout, so the theme stays the same after signing in
+        if (localStorage.getItem('findit-theme') === 'dark') document.body.classList.remove('light-mode');
+        document.querySelectorAll('.theme-toggle').forEach(function (b) {
+            b.addEventListener('click', function () {
+                localStorage.setItem('findit-theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+            });
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

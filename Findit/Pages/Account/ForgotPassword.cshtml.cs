@@ -25,6 +25,12 @@ public class ForgotPasswordModel : PageModel
 
     public IActionResult OnPostSendCode()
     {
+        if (string.IsNullOrWhiteSpace(Email))
+        {
+            Message = "Please enter your email.";
+            return Page();
+        }
+
         var count = Convert.ToInt32(_db.ExecuteScalar(
             "SELECT COUNT(*) FROM users WHERE email = @email",
             new SqlParameter("@email", Email.Trim())));
@@ -61,7 +67,7 @@ public class ForgotPasswordModel : PageModel
     {
         CodeSent = true;
         var savedCode = HttpContext.Session.GetString("ResetCode");
-        if (string.IsNullOrEmpty(savedCode) || VerificationCode.Trim() != savedCode)
+        if (string.IsNullOrEmpty(savedCode) || string.IsNullOrWhiteSpace(VerificationCode) || VerificationCode.Trim() != savedCode)
         {
             Message = "Invalid verification code.";
             return Page();

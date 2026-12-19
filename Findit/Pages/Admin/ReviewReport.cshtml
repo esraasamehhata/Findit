@@ -20,8 +20,8 @@ else
 
     <h1 class="adm-title">
         Review report
-        <span class="adm-badge">@Model.type</span>
-        <span class="adm-badge @r["report_status"]">@r["report_status"]</span>
+        <span class="type-badge">@Model.type</span>
+        <span class="status-pill status-@r["report_status"]">@r["report_status"]</span>
     </h1>
 
     <div class="row g-3">
@@ -42,7 +42,7 @@ else
                         }
                         else
                         {
-                            <div class="adm-thumb" style="width:100%; height:180px"></div>
+                            <div class="adm-thumb" style="width:100%; height:180px">No image</div>
                         }
                     </div>
                     <div class="col-sm-6">
@@ -115,7 +115,7 @@ else
                         <td>@d["report_id"]</td>
                         <td>@d["item_name"]</td>
                         <td>@AdminData.ShowDate(d["report_date"])</td>
-                        <td><span class="adm-badge @d["report_status"]">@d["report_status"]</span></td>
+                        <td><span class="status-pill status-@d["report_status"]">@d["report_status"]</span></td>
                         <td>@d["reported_by"]</td>
                         <td><a class="btn btn-sm btn-secondary" asp-page="/Admin/ReviewReport" asp-route-type="@Model.type" asp-route-id="@d["report_id"]">View</a></td>
                     </tr>
@@ -146,7 +146,7 @@ else
                 <tr>
                     <td>@h["review_id"]</td>
                     <td>@h["admin_name"]</td>
-                    <td><span class="adm-badge @h["decision"]">@h["decision"]</span></td>
+                    <td><span class="status-pill status-@h["decision"]">@h["decision"]</span></td>
                     <td>@(((DateTime)h["review_date"]).ToString("yyyy-MM-dd HH:mm"))</td>
                     <td>@h["notes"]</td>
                 </tr>

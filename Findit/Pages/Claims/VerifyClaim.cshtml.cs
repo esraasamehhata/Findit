@@ -179,7 +179,7 @@ namespace Findit.Pages.Claims
                        cl.claimant_user_id, u.name AS claimant_name, u.email, ISNULL(u.phone, '') AS phone,
                        f.found_id, f.item_name,
                        (SELECT TOP 1 image_url FROM found_item_image i WHERE i.found_id = f.found_id ORDER BY i.image_no) AS img,
-                       (SELECT TOP 1 l.building + ' - ' + ISNULL(l.room, '')
+                       (SELECT TOP 1 l.building + ISNULL(' - ' + l.room, '')
                         FROM storage_record sr
                         JOIN location l ON sr.location_id = l.location_id
                         WHERE sr.found_id = f.found_id

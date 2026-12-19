@@ -12,7 +12,7 @@ CREATE TABLE role
 --    Named 'users' because USER is a reserved word in SQL.
 CREATE TABLE users
 ( user_id         INT           NOT NULL,
-  name            VARCHAR(120)  NOT NULL,
+  name            NVARCHAR(120)  NOT NULL,
   email           VARCHAR(150)  NOT NULL UNIQUE,
   phone           VARCHAR(30),
   password_hash   VARCHAR(255)  NOT NULL,
@@ -25,23 +25,23 @@ CREATE TABLE users
 -- 3. CATEGORY (Regular Entity)
 CREATE TABLE category
 ( category_id  INT           NOT NULL,
-  name         VARCHAR(100)  NOT NULL UNIQUE,
+  name         NVARCHAR(100)  NOT NULL UNIQUE,
   PRIMARY KEY (category_id) );
 
 -- 4. LOCATION (Regular Entity)
 CREATE TABLE location
 ( location_id  INT           NOT NULL,
-  building     VARCHAR(100)  NOT NULL,
-  floor        VARCHAR(30),
-  room         VARCHAR(50),
+  building     NVARCHAR(100)  NOT NULL,
+  floor        NVARCHAR(30),
+  room         NVARCHAR(50),
   PRIMARY KEY (location_id) );
 
 -- 5. LOST_REPORT (Regular Entity + LOSES, CLASSIFIES_LOST, LAST_SEEN)
 CREATE TABLE lost_report
 ( lost_id        INT           NOT NULL,
-  item_name      VARCHAR(150)  NOT NULL,
-  description    VARCHAR(500),
-  color          VARCHAR(50),
+  item_name      NVARCHAR(150)  NOT NULL,
+  description    NVARCHAR(500),
+  color          NVARCHAR(50),
   date_lost      DATE          NOT NULL,
   report_status  VARCHAR(20)   NOT NULL DEFAULT 'pending_review',
   user_id        INT           NOT NULL,
@@ -56,9 +56,9 @@ CREATE TABLE lost_report
 -- 6. FOUND_REPORT (Regular Entity + FINDS, CLASSIFIES_FOUND, FOUND_AT)
 CREATE TABLE found_report
 ( found_id       INT           NOT NULL,
-  item_name      VARCHAR(150)  NOT NULL,
-  description    VARCHAR(500),
-  color          VARCHAR(50),
+  item_name      NVARCHAR(150)  NOT NULL,
+  description    NVARCHAR(500),
+  color          NVARCHAR(50),
   date_found     DATE          NOT NULL,
   report_status  VARCHAR(20)   NOT NULL DEFAULT 'pending_review',
   user_id        INT           NOT NULL,
@@ -106,7 +106,7 @@ CREATE TABLE storage_record
 CREATE TABLE claim
 ( claim_id           INT           NOT NULL,
   claim_date         DATE          NOT NULL,
-  claim_details      VARCHAR(500)  NOT NULL,
+  claim_details      NVARCHAR(500)  NOT NULL,
   claim_status       VARCHAR(20)   NOT NULL DEFAULT 'pending',
   found_id           INT           NOT NULL,
   claimant_user_id   INT           NOT NULL,
@@ -122,7 +122,7 @@ CREATE TABLE claim
 CREATE TABLE verification_record
 ( verification_id  INT           NOT NULL,
   result           VARCHAR(25)   NOT NULL,
-  notes            VARCHAR(500),
+  notes            NVARCHAR(500),
   claim_id         INT           NOT NULL,
   staff_user_id    INT           NOT NULL,
   PRIMARY KEY (verification_id),
@@ -135,7 +135,7 @@ CREATE TABLE verification_record
 CREATE TABLE item_return
 ( return_id                  INT           NOT NULL,
   scheduled_collection_date  DATETIME      NOT NULL,
-  collection_location        VARCHAR(200)  NOT NULL,
+  collection_location        NVARCHAR(200)  NOT NULL,
   return_date                DATETIME,
   claim_id                   INT           NOT NULL UNIQUE,
   staff_user_id              INT           NOT NULL,
@@ -149,7 +149,7 @@ CREATE TABLE item_return
 CREATE TABLE notification
 ( notification_id  INT           NOT NULL,
   type             VARCHAR(50)   NOT NULL,
-  message          VARCHAR(500)  NOT NULL,
+  message          NVARCHAR(500)  NOT NULL,
   sent_on          DATETIME      NOT NULL,
   user_id          INT           NOT NULL,
   PRIMARY KEY (notification_id),
@@ -162,7 +162,7 @@ CREATE TABLE report_review
 ( review_id      INT           NOT NULL,
   decision       VARCHAR(20)   NOT NULL,
   review_date    DATETIME      NOT NULL,
-  notes          VARCHAR(500),
+  notes          NVARCHAR(500),
   admin_user_id  INT           NOT NULL,
   lost_id        INT,
   found_id       INT,
@@ -178,7 +178,7 @@ CREATE TABLE admin_review
 ( admin_review_id  INT           NOT NULL,
   decision         VARCHAR(20)   NOT NULL,
   review_date      DATETIME      NOT NULL,
-  notes            VARCHAR(500),
+  notes            NVARCHAR(500),
   admin_user_id    INT           NOT NULL,
   claim_id         INT           NOT NULL,
   PRIMARY KEY (admin_review_id),

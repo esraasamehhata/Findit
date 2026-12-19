@@ -247,3 +247,55 @@ body {
     overflow: hidden;
 }
 .image-slot img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- 6. USERS, NOTIFICATIONS AND CLAIM PHOTOS ----------
+   These pages use _Layout, which does not load account.css, so their classes are here. */
+:root { --text-muted: var(--app-muted); }
+.brand-logo { object-fit: contain; padding: 4px; }
+.page-header {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 1rem; flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+.notif-card {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: .6rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: .75rem;
+}
+.badge-blue {
+    border: 1px solid var(--c-blue); border-radius: 999px;
+    color: var(--c-blue);
+    background: color-mix(in srgb, var(--c-blue) 12%, transparent);
+    padding: .15rem .65rem;
+    font-size: .75rem; white-space: nowrap;
+}
+.filter-bar { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+.filter-bar input, .filter-bar select {
+    padding: .4rem .75rem;
+    background: var(--app-surface); color: var(--app-text);
+    border: 1px solid var(--app-border); border-radius: .375rem;
+}
+.filter-bar input { min-width: 260px; }
+.filter-bar .btn-blue {
+    background: #6c757d; color: #fff;
+    border: 1px solid #6c757d; border-radius: .375rem;
+    padding: .4rem 1rem;
+}
+.data-table {
+    width: 100%;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+}
+.data-table th { background: var(--app-surface-2); padding: .6rem .7rem; font-size: .85rem; }
+.data-table td { padding: .6rem .7rem; border-top: 1px solid var(--app-border); font-size: .85rem; }
+.item-thumb {
+    flex-shrink: 0;
+    width: 72px; height: 72px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--app-surface-2); color: var(--app-muted);
+    border: 1px solid var(--app-border); border-radius: .4rem;
+    font-size: .7rem; overflow: hidden;
+}

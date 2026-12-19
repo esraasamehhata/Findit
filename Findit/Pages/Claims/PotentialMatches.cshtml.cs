@@ -48,7 +48,7 @@ namespace Findit.Pages.Claims
             // Load the signed-in user's lost report
             string lostSql = @"
                 SELECT lr.item_name, ISNULL(lr.description, '') AS description, lr.color,
-                       lr.date_lost, lr.report_status, c.name AS cat_name, l.building, l.room
+                       lr.date_lost, lr.report_status, c.name AS cat_name, l.building, ISNULL(' (' + l.room + ')', '') AS room
                 FROM lost_report lr
                 JOIN category c ON lr.category_id = c.category_id
                 JOIN location l ON lr.location_id = l.location_id
@@ -66,13 +66,13 @@ namespace Findit.Pages.Claims
             LostDescription = lostRow["description"].ToString() ?? "";
             LostStatus = lostRow["report_status"].ToString() ?? "";
             string dateTxt = Convert.ToDateTime(lostRow["date_lost"]).ToString("dd MMM yyyy");
-            LostMeta = $"{lostRow["cat_name"]} • {lostRow["building"]} ({lostRow["room"]}) • Lost on {dateTxt}";
+            LostMeta = $"{lostRow["cat_name"]} • {lostRow["building"]}{lostRow["room"]} • Lost on {dateTxt}";
 
             // Load suggested and confirmed found matches for this lost report
             string matchesSql = @"
                 SELECT m.found_id, m.match_status, m.match_date,
                        f.item_name, ISNULL(f.description, '') AS description, f.date_found,
-                       c.name AS cat_name, l.building, l.room,
+                       c.name AS cat_name, l.building, ISNULL(' (' + l.room + ')', '') AS room,
                        (SELECT TOP 1 image_url FROM found_item_image i WHERE i.found_id = f.found_id ORDER BY i.image_no) AS img
                 FROM matches m
                 JOIN found_report f ON m.found_id = f.found_id
@@ -92,7 +92,7 @@ namespace Findit.Pages.Claims
                     FoundId = Convert.ToInt32(r["found_id"]),
                     ItemName = r["item_name"].ToString() ?? "",
                     Description = r["description"].ToString() ?? "",
-                    Meta = $"{r["cat_name"]} • {r["building"]} ({r["room"]}) • Found on {dateFound}",
+                    Meta = $"{r["cat_name"]} • {r["building"]}{r["room"]} • Found on {dateFound}",
                     MatchStatus = r["match_status"].ToString() ?? "",
                     ImageUrl = r["img"] == DBNull.Value ? null : r["img"].ToString()
                 });

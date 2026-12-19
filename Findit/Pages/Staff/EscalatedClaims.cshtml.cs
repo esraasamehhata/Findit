@@ -183,7 +183,7 @@ public class EscalatedClaimsModel : PageModel
             using (var arCmd = new SqlCommand(insertAdminReviewSql, con, tx))
             {
                 arCmd.Parameters.Add("@decision", SqlDbType.VarChar, 20).Value = normalizedDecision;
-                arCmd.Parameters.Add("@notes", SqlDbType.VarChar, 500).Value = (object?)cleanNotes ?? DBNull.Value;
+                arCmd.Parameters.Add("@notes", SqlDbType.NVarChar, 500).Value = (object?)cleanNotes ?? DBNull.Value;
                 arCmd.Parameters.Add("@admin_user_id", SqlDbType.Int).Value = AdminUserId;
                 arCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = ClaimId;
                 arCmd.ExecuteNonQuery();
@@ -307,7 +307,7 @@ public class EscalatedClaimsModel : PageModel
             );";
 
         using var cmd = new SqlCommand(notifSql, con, tx);
-        cmd.Parameters.Add("@message", SqlDbType.VarChar, 500).Value = safeMessage;
+        cmd.Parameters.Add("@message", SqlDbType.NVarChar, 500).Value = safeMessage;
         cmd.Parameters.Add("@user_id", SqlDbType.Int).Value = userId;
         cmd.ExecuteNonQuery();
     }

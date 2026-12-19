@@ -176,7 +176,7 @@ namespace Findit.Pages.Claims
             {
                 sql = @"
                     SELECT f.found_id AS id, f.item_name, c.name AS category_name,
-                           l.building + ' - ' + ISNULL(l.room, '') AS location_name,
+                           l.building + ISNULL(' - ' + l.room, '') AS location_name,
                            f.date_found AS item_date, f.report_status AS status,
                            ISNULL(f.description, '') AS details, f.found_id AS found_ref
                     FROM found_report f
@@ -193,7 +193,7 @@ namespace Findit.Pages.Claims
             {
                 sql = @"
                     SELECT cl.claim_id AS id, f.item_name, c.name AS category_name,
-                           l.building + ' - ' + ISNULL(l.room, '') AS location_name,
+                           l.building + ISNULL(' - ' + l.room, '') AS location_name,
                            cl.claim_date AS item_date, cl.claim_status AS status,
                            cl.claim_details AS details, cl.found_id AS found_ref
                     FROM claim cl
@@ -211,7 +211,7 @@ namespace Findit.Pages.Claims
             {
                 sql = @"
                     SELECT lr.lost_id AS id, lr.item_name, c.name AS category_name,
-                           l.building + ' - ' + ISNULL(l.room, '') AS location_name,
+                           l.building + ISNULL(' - ' + l.room, '') AS location_name,
                            lr.date_lost AS item_date, lr.report_status AS status,
                            ISNULL(lr.description, '') AS details, 0 AS found_ref
                     FROM lost_report lr

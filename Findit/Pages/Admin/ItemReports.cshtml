@@ -53,7 +53,7 @@
                 <td>@row["category"]</td>
                 <td>@AdminData.ShowLocation(row)</td>
                 <td>@AdminData.ShowDate(row["report_date"])</td>
-                <td><span class="adm-badge @row["report_status"]">@row["report_status"]</span></td>
+                <td><span class="status-pill status-@row["report_status"]">@row["report_status"]</span></td>
             </tr>
         }
     </tbody>

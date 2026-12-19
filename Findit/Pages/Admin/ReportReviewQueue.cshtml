@@ -63,7 +63,7 @@
                 <td>@row["item_name"]</td>
                 <td>@row["reported_by"]</td>
                 <td>@AdminData.ShowDate(row["report_date"])</td>
-                <td><span class="adm-badge @status">@status</span></td>
+                <td><span class="status-pill status-@status">@status</span></td>
                 <td>
                     <a class="btn btn-sm btn-secondary" asp-page="/Admin/ReviewReport"
                        asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">Review</a>

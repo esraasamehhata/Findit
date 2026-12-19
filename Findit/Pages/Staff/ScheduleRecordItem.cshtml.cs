@@ -228,7 +228,7 @@ public class ScheduleRecordItemModel : PageModel
 
                 using var updCmd = new SqlCommand(updateScheduleSql, con, tx);
                 updCmd.Parameters.Add("@scheduled_date", SqlDbType.DateTime).Value = ScheduledCollectionDate;
-                updCmd.Parameters.Add("@collection_location", SqlDbType.VarChar, 200).Value = cleanLocation;
+                updCmd.Parameters.Add("@collection_location", SqlDbType.NVarChar, 200).Value = cleanLocation;
                 updCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;
                 updCmd.Parameters.Add("@recipient_user_id", SqlDbType.Int).Value = effectiveRecipientId;
                 updCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
@@ -264,7 +264,7 @@ public class ScheduleRecordItemModel : PageModel
 
                 using var insCmd = new SqlCommand(insertReturnSql, con, tx);
                 insCmd.Parameters.Add("@scheduled_date", SqlDbType.DateTime).Value = ScheduledCollectionDate;
-                insCmd.Parameters.Add("@collection_location", SqlDbType.VarChar, 200).Value = cleanLocation;
+                insCmd.Parameters.Add("@collection_location", SqlDbType.NVarChar, 200).Value = cleanLocation;
                 insCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
                 insCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;
                 insCmd.Parameters.Add("@recipient_user_id", SqlDbType.Int).Value = effectiveRecipientId;
@@ -295,7 +295,7 @@ public class ScheduleRecordItemModel : PageModel
 
             using (var notifCmd = new SqlCommand(insertNotifSql, con, tx))
             {
-                notifCmd.Parameters.Add("@message", SqlDbType.VarChar, 500).Value = notifMessage;
+                notifCmd.Parameters.Add("@message", SqlDbType.NVarChar, 500).Value = notifMessage;
                 notifCmd.Parameters.Add("@user_id", SqlDbType.Int).Value = effectiveRecipientId;
                 notifCmd.ExecuteNonQuery();
             }
@@ -489,7 +489,7 @@ public class ScheduleRecordItemModel : PageModel
 
                 using var insCmd = new SqlCommand(insertReturnSql, con, tx);
                 insCmd.Parameters.Add("@scheduled_date", SqlDbType.DateTime).Value = effectiveReturnDate;
-                insCmd.Parameters.Add("@collection_location", SqlDbType.VarChar, 200).Value = fallbackLocation;
+                insCmd.Parameters.Add("@collection_location", SqlDbType.NVarChar, 200).Value = fallbackLocation;
                 insCmd.Parameters.Add("@return_date", SqlDbType.DateTime).Value = effectiveReturnDate;
                 insCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
                 insCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;

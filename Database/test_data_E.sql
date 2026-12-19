@@ -8,13 +8,14 @@ INSERT INTO role VALUES (1, 'Registered User');
 INSERT INTO role VALUES (2, 'Administrator');
 INSERT INTO role VALUES (3, 'Staff Member');
 
-INSERT INTO users VALUES (1, 'Mona Adel',     'mona.adel@zewailcity.edu.eg',     '01000000001', 'hash_demo_1', 'active', 2);
-INSERT INTO users VALUES (2, 'Karim Fathy',   'karim.fathy@zewailcity.edu.eg',   '01000000002', 'hash_demo_2', 'active', 3);
-INSERT INTO users VALUES (3, 'Nour Hassan',   'nour.hassan@zewailcity.edu.eg',   '01000000003', 'hash_demo_3', 'active', 1);
-INSERT INTO users VALUES (4, 'Omar Saeed',    'omar.saeed@zewailcity.edu.eg',    '01000000004', 'hash_demo_4', 'active', 1);
-INSERT INTO users VALUES (5, 'Salma Youssef', 'salma.youssef@zewailcity.edu.eg', '01000000005', 'hash_demo_5', 'active', 1);
-INSERT INTO users VALUES (6, 'Youssef Tarek', 'youssef.tarek@zewailcity.edu.eg', '01000000006', 'hash_demo_6', 'active', 1);
-INSERT INTO users VALUES (7, 'Hana Magdy',    'hana.magdy@zewailcity.edu.eg',    '01000000007', 'hash_demo_7', 'active', 2);
+-- password_hash = SHA-256 of the password, same as DB.HashPassword. All test users: Demo@1234
+INSERT INTO users VALUES (1, 'Mona Adel',     'mona.adel@zewailcity.edu.eg',     '01000000001', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 2);
+INSERT INTO users VALUES (2, 'Karim Fathy',   'karim.fathy@zewailcity.edu.eg',   '01000000002', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 3);
+INSERT INTO users VALUES (3, 'Nour Hassan',   'nour.hassan@zewailcity.edu.eg',   '01000000003', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 1);
+INSERT INTO users VALUES (4, 'Omar Saeed',    'omar.saeed@zewailcity.edu.eg',    '01000000004', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 1);
+INSERT INTO users VALUES (5, 'Salma Youssef', 'salma.youssef@zewailcity.edu.eg', '01000000005', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 1);
+INSERT INTO users VALUES (6, 'Youssef Tarek', 'youssef.tarek@zewailcity.edu.eg', '01000000006', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 1);
+INSERT INTO users VALUES (7, 'Hana Magdy',    'hana.magdy@zewailcity.edu.eg',    '01000000007', '2ac4757802ddfa9540f285b04d7ba282b55f206b9a4700c11010ebc410cdb4ab', 'active', 2);
 
 INSERT INTO category VALUES (1, 'Electronics');
 INSERT INTO category VALUES (2, 'Bags');

@@ -62,7 +62,7 @@
                     <td>@u["email"]</td>
                     <td>@u["phone"]</td>
                     <td>@u["role_name"]</td>
-                    <td><span class="badge-blue">@u["account_status"]</span></td>
+                    <td><span class="status-pill status-@u["account_status"]">@u["account_status"]</span></td>
                     <td>
                         <form method="post" asp-page-handler="UpdateUser" style="display:inline-flex; gap:5px;">
                             <input type="hidden" name="Search" value="@Model.Search" />

@@ -1,3 +1,3 @@
--- Step 1: run this, then schema.sql (on FindIt), then test_data_E.sql
+-- Run in this order: create_database, schema, test_data_E, demo_data, demo_images, demo_history (all on FindIt)
 CREATE DATABASE FindIt;
 GO

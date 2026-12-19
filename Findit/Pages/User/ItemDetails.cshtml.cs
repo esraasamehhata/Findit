@@ -134,13 +134,13 @@ namespace Findit.Pages.User
                 CanClaim = true;
         }
 
-        // "Building A, Floor 2, Room 204" (empty parts are skipped)
+        // "Building A, Floor 2, Room 204" (the words Floor / Room are already saved in the table; empty parts are skipped)
         private static string BuildLocationText(string? building, string? floor, string? room)
         {
             var parts = new List<string>();
             if (!string.IsNullOrEmpty(building)) parts.Add(building);
-            if (!string.IsNullOrEmpty(floor)) parts.Add("Floor " + floor);
-            if (!string.IsNullOrEmpty(room)) parts.Add("Room " + room);
+            if (!string.IsNullOrEmpty(floor)) parts.Add(floor);
+            if (!string.IsNullOrEmpty(room)) parts.Add(room);
             return string.Join(", ", parts);
         }
 

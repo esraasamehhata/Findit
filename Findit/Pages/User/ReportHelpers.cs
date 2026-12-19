@@ -156,8 +156,8 @@ namespace Findit.Pages.User
             get
             {
                 var parts = new List<string>();
-                if (Floor != "") parts.Add("Floor " + Floor);
-                if (Room != "") parts.Add("Room " + Room);
+                if (Floor != "") parts.Add(Floor);
+                if (Room != "") parts.Add(Room);
                 return parts.Count == 0 ? "General area" : string.Join(" / ", parts);
             }
         }

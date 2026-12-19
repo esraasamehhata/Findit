@@ -46,14 +46,14 @@
         }
         else
         {
-            <div class="adm-thumb"></div>
+            <div class="adm-thumb">No image</div>
         }
         <div class="flex-grow-1">
             <strong>@row["item_name"]</strong>
             <div>@row["type"] report #@row["report_id"] · @row["category"] · @AdminData.ShowLocation(row)</div>
             <small>@AdminData.ShowDate(row["report_date"]) · reported by @row["reported_by"]</small>
         </div>
-        <span class="adm-badge @row["report_status"]">@row["report_status"]</span>
+        <span class="status-pill status-@row["report_status"]">@row["report_status"]</span>
         <a class="btn btn-sm btn-secondary" asp-page="/Admin/ReviewReport"
            asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">View</a>
     </div>

@@ -29,24 +29,100 @@ body {
 /* Split Auth Layout */
 .auth-split {
     display: flex;
-    min-height: 92vh;
+    min-height: 100vh;
     width: 100%;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-    margin: 15px auto;
 }
 
 .auth-left {
     flex: 1.05;
     background-color: #07152f;
-    background-image: url('/images/welcome-bg.jpg');
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
-    min-height: 100vh;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
 }
 
+/* campus photo: fades into the dark blue under it */
+.auth-photo {
+    aspect-ratio: 845 / 418; /* same shape as the photo, so nothing is cut */
+    background-image: linear-gradient(to bottom, rgba(7, 21, 47, 0) 65%, #07152f 98%), url('/images/welcome-photo.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.auth-welcome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px 56px 32px;
+    margin-top: -4px; /* covers the last line of the photo */
+    background-color: #07152f;
+}
+.auth-hello {
+    font-size: 28px;
+    font-weight: 300;
+}
+
+.auth-brand {
+    display: flex;
+    align-items: center;
+    font-size: 68px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -1px;
+}
+
+    .auth-brand span {
+        color: #5aa9f5;
+    }
+
+    .auth-brand svg {
+        width: 62px;
+        height: 62px;
+        margin-left: 14px;
+    }
+
+.auth-tagline {
+    font-size: 20px;
+    margin-top: 6px;
+}
+
+.auth-welcome p {
+    color: #b9cbe6;
+    font-size: 15px;
+    margin: 12px 0 24px;
+}
+
+.auth-points {
+    display: flex;
+    gap: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    padding-top: 18px;
+    font-size: 13px;
+    color: #b9cbe6;
+}
+
+    .auth-points div {
+        flex: 1;
+    }
+
+    .auth-points b {
+        display: block;
+        color: #ffffff;
+        font-size: 15px;
+    }
+
+/* phones: photo on top, form under it */
+@media (max-width: 800px) {
+    .auth-split { flex-direction: column; }
+    .auth-left { flex: none; }
+    .auth-welcome { padding: 8px 24px 24px; }
+    .auth-welcome p, .auth-points { display: none; }
+    .auth-brand { font-size: 44px; }
+    .auth-brand svg { width: 42px; height: 42px; }
+    .auth-right { padding: 24px 16px; }
+}
 .auth-right {
     flex: 1;
     background-color: var(--bg-main);

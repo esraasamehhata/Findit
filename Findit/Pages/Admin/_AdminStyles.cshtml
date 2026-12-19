@@ -1,56 +1,24 @@
 @* Styles for the Admin pages only (Student E).
-   The main look (top bar, colors) comes from Student B's _Layout.cshtml and site.css.
+   Bootstrap, the colours (light + dark) and the status pills come from Student B's _Layout.cshtml and site.css.
    Each Admin page includes this with: <partial name="_AdminStyles" /> *@
 <style>
     .adm-title { font-size: 1.8rem; font-weight: 600; margin: 1rem 0; }
-    .adm-card { border: 1px solid #ddd; border-radius: 10px; padding: 1rem; background: #fff; }
+    .adm-card { border: 1px solid var(--app-border); border-radius: 10px; padding: 1rem; background: var(--app-surface); }
     .adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
-    .adm-row { display: flex; align-items: center; gap: 1rem; border: 1px solid #ddd; border-radius: 8px; padding: .75rem; margin-bottom: .75rem; }
-    .adm-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; background: #eee; flex-shrink: 0; }
-    .adm-badge { display: inline-block; padding: 2px 10px; border: 1px solid #bbb; border-radius: 6px; background: #f1f1f1; font-size: .8rem; }
-    .adm-tabs a { padding: .4rem 1rem; border: 1px solid #ccc; text-decoration: none; color: #333; }
-    .adm-tabs a.active { background: #ddd; font-weight: 600; }
-    .adm-banner { background: #f3f3f3; border-radius: 10px; padding: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+    .adm-row { display: flex; align-items: center; gap: 1rem; border: 1px solid var(--app-border); border-radius: 8px; padding: .75rem; margin-bottom: .75rem; background: var(--app-surface); }
+    .adm-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; background: var(--app-surface-2); color: var(--app-muted); border: 1px solid var(--app-border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: .7rem; }
+    .adm-tabs a { display: inline-block; padding: .4rem 1rem; border: 1px solid var(--app-border); text-decoration: none; color: var(--app-text); background: var(--app-surface); }
+    .adm-tabs a.active { background: var(--app-surface-2); font-weight: 600; }
+    .adm-banner { background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 10px; padding: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }
     .adm-stat { flex: 1; min-width: 160px; }
     .adm-stat .num { font-size: 2rem; font-weight: 700; }
-    .adm-error { color: #333; font-weight: 600; }
-    main a:not(.btn) { color: #333; }
-    .adm-bars { display: flex; align-items: flex-end; gap: 12px; height: 220px; border-left: 1px solid #999; border-bottom: 1px solid #999; padding: 0 8px; }
+    .adm-error { color: var(--c-red); font-weight: 600; }
+    main a:not(.btn) { color: var(--app-text); }
+    main form .form-select { width: auto; }
+    .adm-bars { display: flex; align-items: flex-end; gap: 12px; height: 220px; border-left: 1px solid var(--app-muted); border-bottom: 1px solid var(--app-muted); padding: 0 8px; }
     .adm-bar-group { display: flex; align-items: flex-end; gap: 2px; height: 100%; }
-    .adm-bar { width: 16px; background: #9a9a9a; }
-    .adm-bar.found { background: #d3d3d3; border: 1px solid #999; }
+    .adm-bar { width: 16px; background: var(--c-blue); }
+    .adm-bar.found { background: var(--c-green); }
     .adm-bar-labels { display: flex; gap: 12px; padding: 4px 8px; font-size: .75rem; }
     .adm-bar-labels span { width: 34px; text-align: center; }
-
-    /* The few Bootstrap utility classes the Admin pages use.
-       The team _Layout.cshtml does not link bootstrap.css, so they are defined here
-       (same names, so nothing changes if Bootstrap is linked later).
-       .btn and .btn-sm already come from site.css, so they are not repeated here. */
-    .btn-secondary { background: #6c757d; border: 1px solid #6c757d; color: #fff !important; }
-    .btn-outline-secondary { background: transparent; border: 1px solid #6c757d; color: #6c757d !important; }
-    .w-100 { width: 100%; }
-    .d-flex { display: flex; }
-    .d-inline-block { display: inline-block; }
-    .flex-grow-1 { flex-grow: 1; }
-    .align-items-center { align-items: center; }
-    .justify-content-between { justify-content: space-between; }
-    .gap-2 { gap: .5rem; }
-    .gap-3 { gap: 1rem; }
-    .mb-2 { margin-bottom: .5rem; }
-    .mb-3 { margin-bottom: 1rem; }
-    .mt-2 { margin-top: .5rem; }
-    .mt-4 { margin-top: 1.5rem; }
-    .ms-2 { margin-left: .5rem; }
-    .fs-2 { font-size: 2rem; }
-    .fw-bold { font-weight: 700; }
-    .text-muted { color: #6c757d; }
-    .row { display: flex; flex-wrap: wrap; }
-    .g-3 { gap: 1rem; }
-    .col-sm-6 { flex: 1 1 calc(50% - 1rem); min-width: 220px; }
-    .col-md-7 { flex: 7 1 0; min-width: 300px; }
-    .col-md-5 { flex: 5 1 0; min-width: 260px; }
-    .form-control, .form-select { display: block; width: 100%; padding: .375rem .75rem; border: 1px solid #ced4da; border-radius: 6px; font: inherit; }
-    .table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
-    .table th, .table td { padding: .5rem; border-bottom: 1px solid #dee2e6; text-align: left; vertical-align: top; }
-    .table-sm th, .table-sm td { padding: .25rem; }
 </style>
