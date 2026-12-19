@@ -60,16 +60,17 @@ public class StaffHomeModel : PageModel
 
     private bool ResolveActiveStaff(SqlConnection con)
     {
-                // Filter by `AND u.user_id = @staff_user_id` using StaffUserId from Access.GetUserId(HttpContext).
+        // The signed-in user must be an active Staff Member
         const string sql = @"
             SELECT TOP 1 u.user_id, u.name
             FROM dbo.users u
             INNER JOIN dbo.role r ON u.role_id = r.role_id
             WHERE u.account_status = 'active'
               AND r.role_name = 'Staff Member'
-            ORDER BY u.user_id ASC;";
+              AND u.user_id = @staff_user_id;";
 
         using var cmd = new SqlCommand(sql, con);
+        cmd.Parameters.AddWithValue("@staff_user_id", StaffUserId);
         using var reader = cmd.ExecuteReader();
         if (reader.Read())
         {
