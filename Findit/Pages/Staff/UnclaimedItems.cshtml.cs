@@ -241,12 +241,11 @@ public class UnclaimedItemsModel : PageModel
         const string locSql = @"
             SELECT DISTINCT l.location_id, l.building, l.floor, l.room
             FROM dbo.found_report fr
-            OUTER APPLY (
-                SELECT TOP 1 s.location_id
-                FROM dbo.storage_record s
-                WHERE s.found_id = fr.found_id
-                ORDER BY s.stored_on DESC, s.storage_id DESC
-            ) sr
+            LEFT JOIN dbo.storage_record sr ON sr.storage_id =
+                (SELECT TOP 1 s.storage_id
+                 FROM dbo.storage_record s
+                 WHERE s.found_id = fr.found_id
+                 ORDER BY s.stored_on DESC, s.storage_id DESC)
             INNER JOIN dbo.location l ON COALESCE(sr.location_id, fr.location_id) = l.location_id
             WHERE fr.report_status = 'in_storage'
             ORDER BY l.building ASC, l.floor ASC, l.room ASC;";
@@ -280,12 +279,11 @@ public class UnclaimedItemsModel : PageModel
                 fr.report_status
             FROM dbo.found_report fr
             INNER JOIN dbo.category c ON fr.category_id = c.category_id
-            OUTER APPLY (
-                SELECT TOP 1 s.location_id, s.stored_on
-                FROM dbo.storage_record s
-                WHERE s.found_id = fr.found_id
-                ORDER BY s.stored_on DESC, s.storage_id DESC
-            ) sr
+            LEFT JOIN dbo.storage_record sr ON sr.storage_id =
+                (SELECT TOP 1 s.storage_id
+                 FROM dbo.storage_record s
+                 WHERE s.found_id = fr.found_id
+                 ORDER BY s.stored_on DESC, s.storage_id DESC)
             LEFT JOIN dbo.location l ON COALESCE(sr.location_id, fr.location_id) = l.location_id
             WHERE fr.report_status = 'in_storage'
               AND NOT EXISTS (

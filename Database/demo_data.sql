@@ -456,12 +456,11 @@ SELECT
     ir.scheduled_collection_date,
     ir.return_date
 FROM dbo.found_report fr
-OUTER APPLY (
-    SELECT TOP 1 s.stored_on
-    FROM dbo.storage_record s
-    WHERE s.found_id = fr.found_id
-    ORDER BY s.stored_on DESC, s.storage_id DESC
-) sr
+LEFT JOIN dbo.storage_record sr ON sr.storage_id =
+    (SELECT TOP 1 s.storage_id
+     FROM dbo.storage_record s
+     WHERE s.found_id = fr.found_id
+     ORDER BY s.stored_on DESC, s.storage_id DESC)
 LEFT JOIN dbo.claim c ON c.found_id = fr.found_id
 LEFT JOIN dbo.item_return ir ON ir.claim_id = c.claim_id
 WHERE fr.item_name IN (

@@ -274,13 +274,12 @@ public class RecordRecievedItemModel : PageModel
                 cur.floor,
                 cur.room
             FROM dbo.found_report fr
-            OUTER APPLY (
-                SELECT TOP 1 l.building, l.floor, l.room
-                FROM dbo.storage_record sr
-                INNER JOIN dbo.location l ON sr.location_id = l.location_id
-                WHERE sr.found_id = fr.found_id
-                ORDER BY sr.stored_on DESC, sr.storage_id DESC
-            ) cur
+            LEFT JOIN dbo.storage_record sr ON sr.storage_id =
+                (SELECT TOP 1 s.storage_id
+                 FROM dbo.storage_record s
+                 WHERE s.found_id = fr.found_id
+                 ORDER BY s.stored_on DESC, s.storage_id DESC)
+            LEFT JOIN dbo.location cur ON sr.location_id = cur.location_id
             WHERE fr.report_status IN ('approved', 'in_storage')
             ORDER BY
                 CASE WHEN fr.report_status = 'approved' THEN 0 ELSE 1 END,
