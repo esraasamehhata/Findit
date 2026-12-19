@@ -106,11 +106,6 @@ public class StaffHomeModel : PageModel
 
                 (SELECT COUNT(*)
                  FROM dbo.found_report fr
-                 OUTER APPLY (
-                     SELECT MIN(s.stored_on) AS stored_on
-                     FROM dbo.storage_record s
-                     WHERE s.found_id = fr.found_id
-                 ) sr
                  WHERE fr.report_status = 'in_storage'
                    AND NOT EXISTS (
                        SELECT 1
@@ -118,7 +113,9 @@ public class StaffHomeModel : PageModel
                        WHERE cl.found_id = fr.found_id
                          AND cl.claim_status IN ('pending', 'under_review', 'escalated', 'approved')
                    )
-                   AND DATEDIFF(day, COALESCE(sr.stored_on, CAST(fr.date_found AS DATETIME)), GETDATE()) > 30) AS unclaimed_items;";
+                   AND DATEDIFF(day, COALESCE(
+                           (SELECT MIN(s.stored_on) FROM dbo.storage_record s WHERE s.found_id = fr.found_id),
+                           CAST(fr.date_found AS DATETIME)), GETDATE()) > 30) AS unclaimed_items;";
 
         using var cmd = new SqlCommand(kpiSql, con);
         cmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = staffUserId;
