@@ -27,7 +27,7 @@ Findit/
 │       ├── EscalatedClaims.cshtml        # Admin view for deciding escalated claims & viewing recent decisions
 │       └── EscalatedClaims.cshtml.cs
 ├── Database/
-│   └── demo_data.sql                     # Idempotent seed script for testing all workflows
+│   └── FindIt_database.sql               # Creates the database, tables and sample data
 └── README.md
 ```
 
@@ -46,21 +46,9 @@ Findit/
 
 ---
 
-## Database Setup (`demo_data.sql`)
+## Database Setup
 
-1. Ensure the base FindIt schema exists in SQL Server (`dbo.role`, `dbo.users`, `dbo.category`, `dbo.location`, `dbo.found_report`, `dbo.lost_report`, `dbo.storage_record`, `dbo.matches`, `dbo.claim`, `dbo.verification_record`, `dbo.admin_review`, `dbo.item_return`, `dbo.notification`).
-2. Make sure `dbo.users` has at least:
-   - **1 active `Staff Member`**
-   - **1 active `Registered User`** *(2 recommended to test competing claims on `Portable SSD Drive`)*
-   - **1 active `Administrator`** *(optional for seeding, required to decide escalated claims)*
-3. Execute `database/demo_data.sql` in SQL Server Management Studio (SSMS). The script is **idempotent**—it only reads existing users/roles, reuses existing categories/locations, and skips rows that already exist.
-
-### What `demo_data.sql` seeds
-- **Ready for Initial Storage (`approved`):** `Titanium Mechanical Pencil`, `Canvas Messenger Bag`
-- **Ready for Relocation (`in_storage`):** `USB-C Docking Hub`
-- **Unclaimed Aging Buckets (archivable):** `Insulated Steel Thermos` (80 days), `Casio Scientific Calculator` (45 days), `Navy Knit Beanie` (20 days)
-- **Escalated Claims:** `Portable SSD Drive` (with competing pending claim if 2 users exist), `Stainless Smartwatch`
-- **Returns Workflow:** `Leather Cardholder` (ready to schedule), `Wireless Earbuds Case` (scheduled), `Blue Lab Coat` (completed/locked)
+Run `Database/FindIt_database.sql` in SSMS. It creates the database, the 15 tables and the sample data. See `HOW_TO_RUN.txt`.
 
 ---
 
