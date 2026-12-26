@@ -864,9 +864,9 @@ WHERE q.last_decision IN ('approved', 'rejected')
 ORDER BY q.report_date DESC, q.report_id DESC;
 
 -- =====================================================================
--- 27. REVIEW REPORT  (Student E - Admin/ReviewReport, AdminData.SaveReview)
+-- 27. REVIEW REPORT  (Student E - Admin/ReviewReport)
 --     On save: 27.8, then 27.3 or 27.4 (approved / rejected only),
---     in one transaction. 27.9 and 27.10 = View potential duplicates.
+--     then 27.11 or 27.12, in one transaction. 27.9 and 27.10 = View potential duplicates.
 -- =====================================================================
 
 -- 27.1 Lost report details
@@ -938,6 +938,18 @@ WHERE  f.category_id = @catId
   AND  f.found_id <> @id
   AND  (f.item_name LIKE '%' + @keyword + '%' OR @keyword LIKE '%' + f.item_name + '%')
 ORDER BY f.date_found DESC;
+
+-- 27.11 Notify the owner of a lost report about the decision
+INSERT INTO notification (notification_id, type, message, sent_on, user_id)
+SELECT (SELECT ISNULL(MAX(notification_id), 0) + 1 FROM notification),
+       'report_review', @message, GETDATE(), user_id
+FROM   lost_report WHERE lost_id = @id;
+
+-- 27.12 Notify the finder of a found report about the decision
+INSERT INTO notification (notification_id, type, message, sent_on, user_id)
+SELECT (SELECT ISNULL(MAX(notification_id), 0) + 1 FROM notification),
+       'report_review', @message, GETDATE(), user_id
+FROM   found_report WHERE found_id = @id;
 
 -- =====================================================================
 -- 28. MANAGE USERS  (Student A - Administrator)
