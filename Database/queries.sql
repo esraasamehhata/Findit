@@ -236,15 +236,17 @@ WHERE  f.user_id = @uid
   AND  (@status IS NULL OR f.report_status = @status)
 ORDER BY f.date_found DESC;
 
--- 12.3 My claims
+-- 12.3 My claims (with scheduled collection / return details if any)
 SELECT cl.claim_id AS id, f.item_name, c.name AS category_name,
        l.building + ISNULL(' - ' + l.room, '') AS location_name,
        cl.claim_date AS item_date, cl.claim_status AS status, cl.claim_details AS details,
-       cl.found_id AS found_ref
+       cl.found_id AS found_ref,
+       ir.scheduled_collection_date, ir.collection_location, ir.return_date
 FROM   claim cl
 JOIN   found_report f ON cl.found_id = f.found_id
 JOIN   category c ON f.category_id = c.category_id
 JOIN   location l ON f.location_id = l.location_id
+LEFT JOIN item_return ir ON cl.claim_id = ir.claim_id
 WHERE  cl.claimant_user_id = @uid
   AND  (@q IS NULL OR f.item_name LIKE @q OR CAST(cl.claim_id AS VARCHAR) LIKE @q)
   AND  (@status IS NULL OR cl.claim_status = @status)
