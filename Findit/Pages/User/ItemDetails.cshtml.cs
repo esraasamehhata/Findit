@@ -37,7 +37,7 @@ namespace Findit.Pages.User
             string role = ReportHelpers.CurrentRole(HttpContext);
             bool isLost = ReportType.Equals("lost", StringComparison.OrdinalIgnoreCase);
 
-            // TA feedback #8: a report that is not public yet (pending_review, rejected, cancelled...)
+            // A report that is not public yet (pending_review, rejected, cancelled...)
             // may only be opened by its owner or by staff / admin. Everyone else gets "not found".
             // @priv = 1 means "staff or admin", so the status condition is skipped for them.
             int priv = (role == ReportHelpers.RoleStaff || role == ReportHelpers.RoleAdmin) ? 1 : 0;
