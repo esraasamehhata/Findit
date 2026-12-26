@@ -53,6 +53,10 @@
                 <th>Location</th>
                 <th>@dateHeader</th>
                 <th>Status</th>
+                @if (Model.Tab == "claims")
+                {
+                    <th>Collection</th>
+                }
                 <th style="width:210px;">Actions</th>
             </tr>
         </thead>
@@ -60,7 +64,7 @@
             @if (Model.Rows.Count == 0)
             {
                 <tr>
-                    <td colspan="7" class="text-center text-muted py-4">No records found.</td>
+                    <td colspan="@(Model.Tab == "claims" ? 8 : 7)" class="text-center text-muted py-4">No records found.</td>
                 </tr>
             }
             else
@@ -74,6 +78,10 @@
                         <td>@row.Location</td>
                         <td>@row.DateText</td>
                         <td><span class="status-pill status-@row.Status">@row.Status</span></td>
+                        @if (Model.Tab == "claims")
+                        {
+                            <td><small>@row.CollectionInfo</small></td>
+                        }
                         <td>
                             <div class="d-flex gap-1">
                                 @if (Model.Tab == "lost")

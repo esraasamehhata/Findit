@@ -195,11 +195,13 @@ namespace Findit.Pages.Claims
                     SELECT cl.claim_id AS id, f.item_name, c.name AS category_name,
                            l.building + ISNULL(' - ' + l.room, '') AS location_name,
                            cl.claim_date AS item_date, cl.claim_status AS status,
-                           cl.claim_details AS details, cl.found_id AS found_ref
+                           cl.claim_details AS details, cl.found_id AS found_ref,
+                           ir.scheduled_collection_date, ir.collection_location, ir.return_date
                     FROM claim cl
                     JOIN found_report f ON cl.found_id = f.found_id
                     JOIN category c ON f.category_id = c.category_id
                     JOIN location l ON f.location_id = l.location_id
+                    LEFT JOIN item_return ir ON cl.claim_id = ir.claim_id
                     WHERE cl.claimant_user_id = @uid";
                 if (!string.IsNullOrWhiteSpace(Search))
                     sql += " AND (f.item_name LIKE @q OR CAST(cl.claim_id AS VARCHAR) LIKE @q)";
@@ -242,6 +244,29 @@ namespace Findit.Pages.Claims
                 if (Tab != "claims" && (st == "approved" || st == "matched" || st == "in_storage"))
                     canModify = true;
 
+                string collectionInfo = "";
+                if (Tab == "claims")
+                {
+                    if (row["return_date"] != DBNull.Value)
+                    {
+                        collectionInfo = "Returned on " + Convert.ToDateTime(row["return_date"]).ToString("dd MMM yyyy, HH:mm");
+                    }
+                    else if (row["scheduled_collection_date"] != DBNull.Value)
+                    {
+                        string schedDate = Convert.ToDateTime(row["scheduled_collection_date"]).ToString("dd MMM yyyy, HH:mm");
+                        string schedLoc = row["collection_location"] == DBNull.Value ? "" : row["collection_location"].ToString() ?? "";
+                        collectionInfo = string.IsNullOrWhiteSpace(schedLoc) ? schedDate : $"{schedDate} — {schedLoc}";
+                    }
+                    else if (st == "approved")
+                    {
+                        collectionInfo = "Not scheduled yet";
+                    }
+                    else
+                    {
+                        collectionInfo = "—";
+                    }
+                }
+
                 Rows.Add(new ReportRow
                 {
                     Id = Convert.ToInt32(row["id"]),
@@ -252,7 +277,8 @@ namespace Findit.Pages.Claims
                     Status = st,
                     Details = row["details"].ToString() ?? "",
                     FoundRefId = Convert.ToInt32(row["found_ref"]),
-                    CanModify = canModify
+                    CanModify = canModify,
+                    CollectionInfo = collectionInfo
                 });
             }
         }
@@ -268,6 +294,7 @@ namespace Findit.Pages.Claims
             public string Details { get; set; } = "";
             public int FoundRefId { get; set; }
             public bool CanModify { get; set; }
+            public string CollectionInfo { get; set; } = "";
         }
     }
 }
