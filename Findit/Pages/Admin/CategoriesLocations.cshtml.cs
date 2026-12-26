@@ -20,7 +20,7 @@ namespace Findit.Pages.Admin
 
         public IActionResult OnGet()
         {
-            // administrators only (TA feedback #5)
+            // administrators only
             var guard = Access.RequireRole(this, Access.RoleAdministrator);
             if (guard != null) return guard;
 

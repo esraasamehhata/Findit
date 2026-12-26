@@ -16,7 +16,7 @@ namespace Findit.Pages.User
         public const string RoleStaff = "Staff Member";
         public const string RoleAdmin = "Administrator";
 
-        // TA feedback #8: only these statuses may be shown to the public.
+        // Only these statuses may be shown to the public.
         // Anything else (pending_review, rejected, cancelled, ...) is visible only to its owner or staff/admin.
         public const string PublicLostStatuses = "'approved', 'matched', 'resolved'";
         public const string PublicFoundStatuses = "'approved', 'in_storage', 'claimed', 'returned'";

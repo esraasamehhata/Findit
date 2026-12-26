@@ -8,9 +8,9 @@ This module contains the Razor Pages for **Staff Member** and **Administrator** 
 
 ```text
 Findit/
+├── Data/
+│   └── DB.cs                             # SQL Server connection
 ├── Pages/
-│   ├── Models/
-│   │   └── DB.cs                         # SQL Server connection wrapper (TODO on merge: switch to Findit.Data)
 │   ├── Shared/
 │   │   └── _Layout.cshtml                # Top navigation bar (Light Mode default)
 │   └── Staff/
@@ -49,19 +49,3 @@ Findit/
 ## Database Setup
 
 Run `Database/FindIt_database.sql` in SSMS. It creates the database, the 15 tables and the sample data. See `HOW_TO_RUN.txt`.
-
----
-
-## Merge & Integration Checklist
-
-- **Namespace:** Replace `using Findit.Pages.Models;` with `using Findit.Data;` in all 6 `.cshtml.cs` files when merging with the shared `DB.cs`.
-- **Auth Guards:** Uncomment the `Access.RequireRole(...)` and `Access.GetUserId(HttpContext)` blocks marked `// TODO (on merge with Access.cs):` and filter `ResolveActiveStaff` / `ResolveActiveAdmin` by `@staff_user_id` / `@admin_user_id`.
-- **Assigned Claims Links:** `StaffHome.cshtml` links the **Open assigned claims** KPI card and **View all claims** link to `/Claims/AssignedClaims` (to be connected once that branch is merged).
-- **Layout Keys:** Confirm `ViewData["Active"]` and `ViewData["Role"]` match the shared `Pages/Shared/_Layout.cshtml`.
-
----
-
-## Quick Notes from Review
-
-- **`EscalatedClaims.cshtml` & `.cshtml.cs`:** Clean implementation—uses `UPDLOCK, HOLDLOCK` transactions, validates `claim_status = 'escalated'` and `found_report.report_status IN ('approved', 'in_storage')`, rejects competing claims on approval, and sends notifications.
-- **`UnclaimedItems` & `StaffHome`:** Item age is currently computed from the latest `storage_record` (`ORDER BY s.stored_on DESC`), so relocating an older unclaimed item resets its displayed age to 0 days. Switch the age calculation to `MIN(stored_on)` if you want relocation to preserve the original storage date.

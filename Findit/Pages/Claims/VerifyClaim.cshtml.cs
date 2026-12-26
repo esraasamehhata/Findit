@@ -109,63 +109,13 @@ namespace Findit.Pages.Claims
 
             int staffId = Access.GetUserId(HttpContext)!.Value;
 
-            // 1) Update claim status ONLY if it is still pending or under_review (Query 19.4 guarded)
-            string newClaimStatus = VerificationResult == "more_info_needed" ? "under_review" : VerificationResult;
-            int updatedRows = data.Execute(
-                @"UPDATE claim
-                  SET claim_status = @st, assigned_staff_id = @sid
-                  WHERE claim_id = @cid
-                    AND claim_status IN ('pending', 'under_review')",
-                ClaimsData.P("@st", newClaimStatus),
-                ClaimsData.P("@sid", staffId),
-                ClaimsData.P("@cid", ClaimId));
-
-            if (data.LastError != "" || updatedRows == 0)
+            // Status, verification record, found report and notification are saved in one transaction
+            string message = $"Update on your claim CL-{ClaimId} ({FoundItemName}): {VerificationResult}.";
+            if (!data.SaveVerification(ClaimId, FoundId, ClaimantUserId, staffId, VerificationResult, Notes, message))
             {
-                TempData["ErrorMessage"] = "Could not save verification result because the claim is no longer open for staff verification.";
+                TempData["ErrorMessage"] = data.LastError;
                 return RedirectToPage(new { claimId = ClaimId });
             }
-
-            // 2) Insert into verification_record
-            int nextVerId = data.Count("SELECT ISNULL(MAX(verification_id), 400) + 1 FROM verification_record");
-
-            string insertVerSql = @"
-                INSERT INTO verification_record (verification_id, result, notes, claim_id, staff_user_id)
-                VALUES (@vid, @res, @notes, @cid, @sid)";
-
-            data.Execute(insertVerSql,
-                ClaimsData.P("@vid", nextVerId),
-                ClaimsData.P("@res", VerificationResult),
-                ClaimsData.P("@notes", string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()),
-                ClaimsData.P("@cid", ClaimId),
-                ClaimsData.P("@sid", staffId));
-
-            if (data.LastError != "")
-            {
-                TempData["ErrorMessage"] = "Claim updated, but verification record could not be saved.";
-                return RedirectToPage(new { claimId = ClaimId });
-            }
-
-            // 3) If approved, mark the found report as claimed
-            if (VerificationResult == "approved")
-            {
-                data.Execute(
-                    "UPDATE found_report SET report_status = 'claimed' WHERE found_id = @fid AND report_status IN ('approved', 'in_storage')",
-                    ClaimsData.P("@fid", FoundId));
-            }
-
-            // 4) Insert a notification for the claimant
-            int nextNotifId = data.Count("SELECT ISNULL(MAX(notification_id), 500) + 1 FROM notification");
-            string notifMsg = $"Update on your claim CL-{ClaimId} ({FoundItemName}): {VerificationResult}.";
-
-            string insertNotifSql = @"
-                INSERT INTO notification (notification_id, type, message, sent_on, user_id)
-                VALUES (@nid, 'claim_decision', @msg, GETDATE(), @uid)";
-
-            data.Execute(insertNotifSql,
-                ClaimsData.P("@nid", nextNotifId),
-                ClaimsData.P("@msg", notifMsg),
-                ClaimsData.P("@uid", ClaimantUserId));
 
             TempData["SuccessMessage"] = $"Verification saved ({VerificationResult}).";
             return RedirectToPage(new { claimId = ClaimId });
