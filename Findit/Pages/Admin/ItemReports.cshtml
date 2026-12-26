@@ -24,7 +24,7 @@
     <p class="adm-error">@Model.err_msg</p>
 }
 
-<p class="text-muted">@Model.reports.Rows.Count report(s)</p>
+<p class="text-muted">@Model.reports.Count report(s)</p>
 
 <table class="table">
     <thead>
@@ -39,21 +39,21 @@
         </tr>
     </thead>
     <tbody>
-        @for (int i = 0; i < Model.reports.Rows.Count; i++)
+        @for (int i = 0; i < Model.reports.Count; i++)
         {
-            var row = Model.reports.Rows[i];
+            var row = Model.reports[i];
             <tr>
                 <td>
-                    <a asp-page="/Admin/ReviewReport" asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">
-                        @(row["type"].ToString() == "Lost" ? "L-" : "F-")@row["report_id"]
+                    <a asp-page="/Admin/ReviewReport" asp-route-type="@row.type" asp-route-id="@row.report_id">
+                        @(row.type == "Lost" ? "L-" : "F-")@row.report_id
                     </a>
                 </td>
-                <td>@row["item_name"]</td>
-                <td>@row["type"]</td>
-                <td>@row["category"]</td>
-                <td>@AdminData.ShowLocation(row)</td>
-                <td>@AdminData.ShowDate(row["report_date"])</td>
-                <td><span class="status-pill status-@row["report_status"]">@row["report_status"]</span></td>
+                <td>@row.item_name</td>
+                <td>@row.type</td>
+                <td>@row.category</td>
+                <td>@row.location</td>
+                <td>@row.report_date.ToString("yyyy-MM-dd")</td>
+                <td><span class="status-pill status-@row.report_status">@row.report_status</span></td>
             </tr>
         }
     </tbody>

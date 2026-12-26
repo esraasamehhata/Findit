@@ -42,18 +42,18 @@
                 </small>
             </div>
 
-            @if (Model.perMonth.Rows.Count == 0)
+            @if (Model.perMonth.Count == 0)
             {
                 <p>No reports in this period.</p>
             }
             else
             {
                 <div class="adm-bars">
-                    @for (int i = 0; i < Model.perMonth.Rows.Count; i++)
+                    @for (int i = 0; i < Model.perMonth.Count; i++)
                     {
-                        var row = Model.perMonth.Rows[i];
-                        int lost = Convert.ToInt32(row["lost"]);
-                        int found = Convert.ToInt32(row["found"]);
+                        var row = Model.perMonth[i];
+                        int lost = row.lost;
+                        int found = row.found;
                         <div class="adm-bar-group" title="Lost: @lost, Found: @found">
                             <div class="adm-bar" style="height:@(lost * 100 / Model.maxMonth)%"></div>
                             <div class="adm-bar found" style="height:@(found * 100 / Model.maxMonth)%"></div>
@@ -61,10 +61,10 @@
                     }
                 </div>
                 <div class="adm-bar-labels">
-                    @for (int i = 0; i < Model.perMonth.Rows.Count; i++)
+                    @for (int i = 0; i < Model.perMonth.Count; i++)
                     {
-                        var row = Model.perMonth.Rows[i];
-                        DateTime month = new DateTime(Convert.ToInt32(row["y"]), Convert.ToInt32(row["m"]), 1);
+                        var row = Model.perMonth[i];
+                        DateTime month = new DateTime(row.y, row.m, 1);
                         <span>@month.ToString("MMM")</span>
                     }
                 </div>
@@ -86,13 +86,13 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @for (int i = 0; i < Model.byCategory.Rows.Count; i++)
+                    @for (int i = 0; i < Model.byCategory.Count; i++)
                     {
                         <tr>
-                            @for (int j = 0; j < Model.byCategory.Columns.Count; j++)
-                            {
-                                <td>@Model.byCategory.Rows[i][j]</td>
-                            }
+                            <td>@Model.byCategory[i].category</td>
+                            <td>@Model.byCategory[i].lost</td>
+                            <td>@Model.byCategory[i].found</td>
+                            <td>@Model.byCategory[i].returned</td>
                         </tr>
                     }
                 </tbody>

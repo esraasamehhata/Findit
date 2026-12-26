@@ -1,68 +1,73 @@
-using System.Data;
+using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Findit.Data;
-using Findit.Helpers;
+using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Admin
 {
-    // Screen 32 - Statistics: totals of lost, found, successful returns, unresolved; by month and by category
+    // One month of the bar chart
+    public class MonthCount
+    {
+        public int y { get; set; }
+        public int m { get; set; }
+        public int lost { get; set; }
+        public int found { get; set; }
+    }
+
+    // One row of the "By category" table
+    public class CategoryCount
+    {
+        public string category { get; set; } = "";
+        public int lost { get; set; }
+        public int found { get; set; }
+        public int returned { get; set; }
+    }
+
+    // Screen 32 - Statistics
     public class StatisticsModel : PageModel
     {
-        private readonly AdminData data;
+        private readonly string ConString;
 
-        // all / year / semester
-        [BindProperty(SupportsGet = true)]
-        public string? period { get; set; }
-
+        public string period { get; set; } = "";     // semester, year or all
         public int lostTotal { get; set; }
         public int foundTotal { get; set; }
         public int returnsTotal { get; set; }
         public int unresolvedTotal { get; set; }
-
-        public DataTable perMonth { get; set; } = new DataTable();
-        public DataTable byCategory { get; set; } = new DataTable();
-        public int maxMonth { get; set; } = 1;
+        public List<MonthCount> perMonth { get; set; } = new List<MonthCount>();
+        public List<CategoryCount> byCategory { get; set; } = new List<CategoryCount>();
+        public int maxMonth { get; set; } = 1;       // biggest month, 1 so we never divide by 0
         public string err_msg { get; set; } = "";
 
-        public StatisticsModel(DB db)
+        public StatisticsModel(IConfiguration config)
         {
-            data = new AdminData(db);
+            ConString = config.GetConnectionString("DefaultConnection")!;   // from appsettings.json
         }
 
-        public IActionResult OnGet()
+        public IActionResult OnGet(string? period)
         {
             var guard = Access.RequireRole(this, Access.RoleAdministrator);
             if (guard != null) return guard;
 
             if (period != "all" && period != "year") period = "semester";
+            this.period = period;
             DateTime from = StartDate(period);
 
-            // Counters - one ExecuteScalar each (Lab 9 Part 1, 17:10)
-            lostTotal = data.Count("SELECT COUNT(*) FROM lost_report WHERE date_lost >= @from", AdminData.P("@from", from));
-            foundTotal = data.Count("SELECT COUNT(*) FROM found_report WHERE date_found >= @from", AdminData.P("@from", from));
+            string lostQuery = "SELECT COUNT(*) FROM lost_report WHERE date_lost >= @from";
+            string foundQuery = "SELECT COUNT(*) FROM found_report WHERE date_found >= @from";
+            string returnsQuery = "SELECT COUNT(*) FROM item_return WHERE return_date IS NOT NULL AND return_date >= @from";
+            string unresolvedQuery = @"SELECT (SELECT COUNT(*) FROM lost_report
+                                               WHERE report_status IN ('pending_review', 'approved', 'matched') AND date_lost >= @from)
+                                            + (SELECT COUNT(*) FROM found_report
+                                               WHERE report_status IN ('pending_review', 'approved', 'in_storage', 'claimed') AND date_found >= @from)";
 
-            // Successful return = an item_return that has a return_date (handover done)
-            returnsTotal = data.Count("SELECT COUNT(*) FROM item_return WHERE return_date IS NOT NULL AND return_date >= @from",
-                                      AdminData.P("@from", from));
+            string monthQuery = @"SELECT YEAR(d) AS y, MONTH(d) AS m, SUM(is_lost) AS lost, SUM(is_found) AS found
+                                  FROM (SELECT date_lost AS d, 1 AS is_lost, 0 AS is_found FROM lost_report WHERE date_lost >= @from
+                                        UNION ALL
+                                        SELECT date_found, 0, 1 FROM found_report WHERE date_found >= @from) AS x
+                                  GROUP BY YEAR(d), MONTH(d)
+                                  ORDER BY y, m";
 
-            // Unresolved = reports still open (not resolved / returned / archived / rejected / cancelled)
-            unresolvedTotal = data.Count(@"SELECT (SELECT COUNT(*) FROM lost_report
-                                                   WHERE report_status IN ('pending_review', 'approved', 'matched') AND date_lost >= @from)
-                                                + (SELECT COUNT(*) FROM found_report
-                                                   WHERE report_status IN ('pending_review', 'approved', 'in_storage', 'claimed') AND date_found >= @from)",
-                                         AdminData.P("@from", from));
-
-            // Reports per month (lost and found side by side)
-            perMonth = data.Read(@"SELECT YEAR(d) AS y, MONTH(d) AS m, SUM(is_lost) AS lost, SUM(is_found) AS found
-                                   FROM (SELECT date_lost AS d, 1 AS is_lost, 0 AS is_found FROM lost_report WHERE date_lost >= @from
-                                         UNION ALL
-                                         SELECT date_found, 0, 1 FROM found_report WHERE date_found >= @from) AS x
-                                   GROUP BY YEAR(d), MONTH(d)
-                                   ORDER BY y, m", AdminData.P("@from", from));
-
-            // By category
-            byCategory = data.Read(@"SELECT c.name AS category,
+            string categoryQuery = @"SELECT c.name AS category,
                                         (SELECT COUNT(*) FROM lost_report l
                                          WHERE l.category_id = c.category_id AND l.date_lost >= @from) AS lost,
                                         (SELECT COUNT(*) FROM found_report f
@@ -73,29 +78,84 @@ namespace Findit.Pages.Admin
                                          WHERE f.category_id = c.category_id
                                            AND r.return_date IS NOT NULL AND r.return_date >= @from) AS returned
                                      FROM category c
-                                     ORDER BY c.name", AdminData.P("@from", from));
+                                     ORDER BY c.name";
 
-            // Tallest bar, so the other bars can be drawn as a percentage of it
-            for (int i = 0; i < perMonth.Rows.Count; i++)
+            SqlConnection con = new SqlConnection(ConString);
+            try
             {
-                maxMonth = Math.Max(maxMonth, Convert.ToInt32(perMonth.Rows[i]["lost"]));
-                maxMonth = Math.Max(maxMonth, Convert.ToInt32(perMonth.Rows[i]["found"]));
+                con.Open();
+
+                // the 4 numbers -> ExecuteScalar
+                SqlCommand cmd = new SqlCommand(lostQuery, con);
+                cmd.Parameters.AddWithValue("@from", from);
+                lostTotal = (int)cmd.ExecuteScalar();
+
+                cmd = new SqlCommand(foundQuery, con);
+                cmd.Parameters.AddWithValue("@from", from);
+                foundTotal = (int)cmd.ExecuteScalar();
+
+                cmd = new SqlCommand(returnsQuery, con);
+                cmd.Parameters.AddWithValue("@from", from);
+                returnsTotal = (int)cmd.ExecuteScalar();
+
+                cmd = new SqlCommand(unresolvedQuery, con);
+                cmd.Parameters.AddWithValue("@from", from);
+                unresolvedTotal = (int)cmd.ExecuteScalar();
+
+                // reports per month -> ExecuteReader
+                cmd = new SqlCommand(monthQuery, con);
+                cmd.Parameters.AddWithValue("@from", from);
+                SqlDataReader reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    MonthCount row = new MonthCount();
+                    row.y = (int)reader["y"];
+                    row.m = (int)reader["m"];
+                    row.lost = (int)reader["lost"];
+                    row.found = (int)reader["found"];
+                    perMonth.Add(row);
+
+                    if (row.lost > maxMonth) maxMonth = row.lost;
+                    if (row.found > maxMonth) maxMonth = row.found;
+                }
+                reader.Close();   // close it before the next query
+
+                // by category -> ExecuteReader
+                cmd = new SqlCommand(categoryQuery, con);
+                cmd.Parameters.AddWithValue("@from", from);
+                reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    CategoryCount row = new CategoryCount();
+                    row.category = reader["category"].ToString()!;
+                    row.lost = (int)reader["lost"];
+                    row.found = (int)reader["found"];
+                    row.returned = (int)reader["returned"];
+                    byCategory.Add(row);
+                }
+            }
+            catch (SqlException ex)
+            {
+                err_msg = ex.Message;
+            }
+            finally
+            {
+                con.Close();
             }
 
-            err_msg = data.LastError;
             return Page();
         }
 
-        // ASSUMPTION about semesters: Fall = September to January, Spring = February to August.
-        private static DateTime StartDate(string? period)
+        // First day of the period (assumption: semesters start in September and February)
+        private DateTime StartDate(string period)
         {
-            DateTime today = DateTime.Today;
+            DateTime today = DateTime.Now;
             if (period == "all") return new DateTime(1900, 1, 1);
             if (period == "year") return new DateTime(today.Year, 1, 1);
 
             if (today.Month >= 9) return new DateTime(today.Year, 9, 1);
             if (today.Month >= 2) return new DateTime(today.Year, 2, 1);
-            return new DateTime(today.Year - 1, 9, 1);
+            return new DateTime(today.Year - 1, 9, 1);   // January is still the fall semester
         }
     }
 }
