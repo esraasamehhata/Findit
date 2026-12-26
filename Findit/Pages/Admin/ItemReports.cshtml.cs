@@ -1,50 +1,73 @@
-using System.Data;
+using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Findit.Data;
-using Findit.Helpers;
+using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Admin
 {
-    // Screen 25 - Item Reports: all lost and found reports with type, category, location, date, status
+    // Screen 25 - Item Reports (every lost and found report)
     public class ItemReportsModel : PageModel
     {
-        private readonly AdminData data;
+        private readonly string ConString;
 
-        // Come from the URL (?search=...&type=Lost) - same idea as ssn in the Update video
-        [BindProperty(SupportsGet = true)]
-        public string? search { get; set; }
-
-        [BindProperty(SupportsGet = true)]
-        public string? type { get; set; }
-
-        public DataTable reports { get; set; } = new DataTable();
+        public string search { get; set; } = "";
+        public string type { get; set; } = "";
+        public List<AdminReport> reports { get; set; } = new List<AdminReport>();
         public string err_msg { get; set; } = "";
 
-        public ItemReportsModel(DB db)
+        public ItemReportsModel(IConfiguration config)
         {
-            data = new AdminData(db);
+            ConString = config.GetConnectionString("DefaultConnection")!;   // from appsettings.json
         }
 
-        public IActionResult OnGet()
+        // search and type come from the form (name="search", name="type")
+        public IActionResult OnGet(string? search, string? type)
         {
             var guard = Access.RequireRole(this, Access.RoleAdministrator);
             if (guard != null) return guard;
 
-            type = AdminData.CleanType(type);
-            search = (search ?? "").Trim();
-            if (search.Length > 100) search = search.Substring(0, 100);   // same limit as maxlength in the page
+            this.type = AdminData.CleanType(type);
+            this.search = (search ?? "").Trim();
+            if (this.search.Length > 100) this.search = this.search.Substring(0, 100);
 
-            string query = "SELECT * FROM (" + AdminData.AllReports + @") AS r
-                            WHERE (@type = '' OR r.type = @type)
-                              AND (@search = '' OR r.item_name LIKE '%' + @search + '%'
-                                                OR r.category  LIKE '%' + @search + '%'
-                                                OR r.location  LIKE '%' + @search + '%'
-                                                OR r.room      LIKE '%' + @search + '%')
-                            ORDER BY r.report_date DESC, r.report_id DESC";
+            // empty type or search = no filter
+            string querystring = "SELECT * FROM (" + AdminData.AllReports + @") AS r
+                                  WHERE (@type = '' OR r.type = @type)
+                                    AND (@search = '' OR r.item_name LIKE '%' + @search + '%'
+                                                      OR r.category  LIKE '%' + @search + '%'
+                                                      OR r.location  LIKE '%' + @search + '%')
+                                  ORDER BY r.report_date DESC, r.report_id DESC";
 
-            reports = data.Read(query, AdminData.P("@type", type), AdminData.P("@search", search));
-            err_msg = data.LastError;
+            SqlConnection con = new SqlConnection(ConString);
+            SqlCommand cmd = new SqlCommand(querystring, con);
+            cmd.Parameters.AddWithValue("@type", this.type);
+            cmd.Parameters.AddWithValue("@search", this.search);
+            try
+            {
+                con.Open();
+                SqlDataReader reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    AdminReport row = new AdminReport();
+                    row.type = reader["type"].ToString()!;
+                    row.report_id = (int)reader["report_id"];
+                    row.item_name = reader["item_name"].ToString()!;
+                    row.category = reader["category"].ToString()!;
+                    row.location = reader["location"].ToString()!;
+                    row.report_date = (DateTime)reader["report_date"];
+                    row.report_status = reader["report_status"].ToString()!;
+                    reports.Add(row);
+                }
+            }
+            catch (SqlException ex)
+            {
+                err_msg = ex.Message;
+            }
+            finally
+            {
+                con.Close();
+            }
+
             return Page();
         }
     }

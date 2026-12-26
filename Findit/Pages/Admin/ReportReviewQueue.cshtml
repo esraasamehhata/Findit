@@ -48,25 +48,25 @@
         </tr>
     </thead>
     <tbody>
-        @if (Model.reports.Rows.Count == 0)
+        @if (Model.reports.Count == 0)
         {
             <tr><td colspan="7">No reports in this tab.</td></tr>
         }
-        @for (int i = 0; i < Model.reports.Rows.Count; i++)
+        @for (int i = 0; i < Model.reports.Count; i++)
         {
-            var row = Model.reports.Rows[i];
+            var row = Model.reports[i];
             // In the flagged tab show "flagged", otherwise the report status
-            string status = Model.tab == "flagged" ? "flagged" : row["report_status"].ToString()!;
+            string status = Model.tab == "flagged" ? "flagged" : row.report_status;
             <tr>
-                <td>@(row["type"].ToString() == "Lost" ? "L-" : "F-")@row["report_id"]</td>
-                <td>@row["type"]</td>
-                <td>@row["item_name"]</td>
-                <td>@row["reported_by"]</td>
-                <td>@AdminData.ShowDate(row["report_date"])</td>
+                <td>@(row.type == "Lost" ? "L-" : "F-")@row.report_id</td>
+                <td>@row.type</td>
+                <td>@row.item_name</td>
+                <td>@row.reported_by</td>
+                <td>@row.report_date.ToString("yyyy-MM-dd")</td>
                 <td><span class="status-pill status-@status">@status</span></td>
                 <td>
                     <a class="btn btn-sm btn-secondary" asp-page="/Admin/ReviewReport"
-                       asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">Review</a>
+                       asp-route-type="@row.type" asp-route-id="@row.report_id">Review</a>
                 </td>
             </tr>
         }

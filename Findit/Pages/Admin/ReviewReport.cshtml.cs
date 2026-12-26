@@ -1,178 +1,285 @@
-using System.Data;
+using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Findit.Data;
-using Findit.Helpers;
+using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Admin
 {
-    // Screen 27 - Review Report: approve / reject / flag a report and save a Report Review with notes.
-    // Same pattern as EditEmployee in the Update video: id from the URL (SupportsGet),
-    // form values with [BindProperty], OnPost saves then RedirectToPage.
+    // Screen 27 - Review Report
     public class ReviewReportModel : PageModel
     {
-        private readonly AdminData data;
+        private readonly string ConString;
 
-        // ?type=Lost&id=3  or  ?type=Found&id=7
-        [BindProperty(SupportsGet = true)]
-        public string? type { get; set; }
-
-        [BindProperty(SupportsGet = true)]
+        public string type { get; set; } = "";
         public int id { get; set; }
-
-        // ?duplicates=true when the "View potential duplicates" button is pressed
-        [BindProperty(SupportsGet = true)]
         public bool duplicates { get; set; }
-
-        // From the form
-        [BindProperty]
         public string decision { get; set; } = "approved";
+        public string? notes { get; set; }              // optional
 
-        [BindProperty]
-        public string? notes { get; set; }
-
-        public DataTable report { get; set; } = new DataTable();
-        public DataTable images { get; set; } = new DataTable();
-        public DataTable history { get; set; } = new DataTable();
-        public DataTable possibleDuplicates { get; set; } = new DataTable();
+        public AdminReport? report { get; set; }      // null = report not found
+        public List<string> images { get; set; } = new List<string>();
+        public List<AdminReview> history { get; set; } = new List<AdminReview>();
+        public List<AdminReport> possibleDuplicates { get; set; } = new List<AdminReport>();
         public string err_msg { get; set; } = "";
 
-        public ReviewReportModel(DB db)
+        public ReviewReportModel(IConfiguration config)
         {
-            data = new AdminData(db);
+            ConString = config.GetConnectionString("DefaultConnection")!;   // from appsettings.json
         }
 
-        public IActionResult OnGet()
+        // Open the page: /Admin/ReviewReport?type=Lost&id=3
+        public IActionResult OnGet(string? type, int id, bool duplicates)
         {
             var guard = Access.RequireRole(this, Access.RoleAdministrator);
             if (guard != null) return guard;
+
+            this.type = AdminData.CleanType(type);
+            this.id = id;
+            this.duplicates = duplicates;
 
             LoadReport();
             return Page();
         }
 
-        public IActionResult OnPost()
+        // Submit Decision: type and id come from asp-route, decision and notes from the form
+        public IActionResult OnPost(string? type, int id, string? decision, string? notes)
         {
             var guard = Access.RequireRole(this, Access.RoleAdministrator);
             if (guard != null) return guard;
 
-            // Wrong type, wrong id or report not found: LoadReport sets the message
-            LoadReport();
-            if (report.Rows.Count == 0) return Page();
+            this.type = AdminData.CleanType(type);
+            this.id = id;
+            this.decision = decision ?? "";
+            this.notes = (notes ?? "").Replace("\r\n", "\n").Trim();   // a new line counts as 1 character
 
-            if (decision != "approved" && decision != "rejected" && decision != "flagged")
+            LoadReport();
+            if (report == null) return Page();
+
+            // validation
+            if (this.decision != "approved" && this.decision != "rejected" && this.decision != "flagged")
             {
                 err_msg = "Choose Approve, Reject or Flag.";
                 return Page();
             }
-
-            // The browser sends a new line as 2 characters (\r\n) but maxlength counts it as 1
-            notes = (notes ?? "").Replace("\r\n", "\n").Trim();
-            if (notes.Length > 500)
+            if (this.notes.Length > 500)
             {
                 err_msg = "Notes can not be more than 500 characters.";
                 return Page();
             }
 
-            // RequireRole above already checked that the user is signed in
             int adminId = Access.GetUserId(HttpContext)!.Value;
 
-            if (data.SaveReview(type!, id, decision, notes, adminId))
+            // the review is saved for a lost report OR a found report
+            string idColumn = "lost_id";
+            string table = "lost_report";
+            if (this.type == "Found")
             {
-                return RedirectToPage("/Admin/ReportReviewQueue");
+                idColumn = "found_id";
+                table = "found_report";
             }
 
-            err_msg = "The review was not saved: " + data.LastError;
-            return Page();
+            string insertQuery = "INSERT INTO report_review (review_id, decision, review_date, notes, admin_user_id, " + idColumn + @")
+                                  SELECT ISNULL(MAX(review_id), 0) + 1, @decision, @date, @notes, @admin, @id
+                                  FROM report_review";
+
+            // only reports that are still in the review stage can change
+            string updateQuery = "UPDATE " + table + @" SET report_status = @decision
+                                  WHERE " + idColumn + @" = @id
+                                    AND report_status IN ('pending_review', 'approved', 'rejected')";
+
+            SqlConnection con = new SqlConnection(ConString);
+            try
+            {
+                con.Open();
+
+                // the INSERT and the UPDATE are saved together, or not at all
+                SqlTransaction tr = con.BeginTransaction();
+
+                SqlCommand cmd = new SqlCommand(insertQuery, con, tr);
+                cmd.Parameters.AddWithValue("@decision", this.decision);
+                cmd.Parameters.AddWithValue("@date", DateTime.Now);
+                cmd.Parameters.AddWithValue("@admin", adminId);
+                cmd.Parameters.AddWithValue("@id", id);
+                if (this.notes == "")
+                    cmd.Parameters.AddWithValue("@notes", DBNull.Value);
+                else
+                    cmd.Parameters.AddWithValue("@notes", this.notes);
+                cmd.ExecuteNonQuery();
+
+                // flagged = the report keeps its status
+                if (this.decision != "flagged")
+                {
+                    cmd = new SqlCommand(updateQuery, con, tr);
+                    cmd.Parameters.AddWithValue("@decision", this.decision);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    int rows = cmd.ExecuteNonQuery();
+
+                    if (rows == 0)
+                    {
+                        tr.Rollback();   // cancel the INSERT too
+                        err_msg = "The review was not saved: this report already passed the review stage, so it can not be approved or rejected.";
+                        return Page();
+                    }
+                }
+
+                tr.Commit();
+            }
+            catch (SqlException ex)
+            {
+                // closing the connection before Commit cancels both queries
+                err_msg = "The review was not saved: " + ex.Message;
+                return Page();
+            }
+            finally
+            {
+                con.Close();
+            }
+
+            return RedirectToPage("/Admin/ReportReviewQueue");
         }
 
+        // Fills report, images, history and possibleDuplicates
         private void LoadReport()
         {
-            type = AdminData.CleanType(type);
             if (type == "")
             {
                 err_msg = "Report type is missing (use ?type=Lost or ?type=Found).";
                 return;
             }
-
             if (id <= 0)
             {
                 err_msg = "Report ID is not valid.";
                 return;
             }
 
-            string location = "loc.building AS location, loc.floor, loc.room";
-
-            if (type == "Lost")
+            // same queries for both types, only the table and the columns change
+            string table = "lost_report";
+            string idColumn = "lost_id";
+            string dateColumn = "date_lost";
+            if (type == "Found")
             {
-                report = data.Read(@"SELECT l.lost_id AS report_id, l.item_name, l.description, l.color,
-                                            l.date_lost AS report_date, l.report_status,
-                                            l.category_id, c.name AS category, " + location + @", u.name AS reported_by
-                                     FROM lost_report l
-                                     JOIN category c   ON c.category_id = l.category_id
-                                     JOIN location loc ON loc.location_id = l.location_id
-                                     JOIN users u      ON u.user_id = l.user_id
-                                     WHERE l.lost_id = @id", AdminData.P("@id", id));
-
-                history = data.Read(@"SELECT rr.review_id, u.name AS admin_name, rr.decision, rr.review_date, rr.notes
-                                      FROM report_review rr
-                                      JOIN users u ON u.user_id = rr.admin_user_id
-                                      WHERE rr.lost_id = @id
-                                      ORDER BY rr.review_date DESC", AdminData.P("@id", id));
-            }
-            else
-            {
-                report = data.Read(@"SELECT f.found_id AS report_id, f.item_name, f.description, f.color,
-                                            f.date_found AS report_date, f.report_status,
-                                            f.category_id, c.name AS category, " + location + @", u.name AS reported_by
-                                     FROM found_report f
-                                     JOIN category c   ON c.category_id = f.category_id
-                                     JOIN location loc ON loc.location_id = f.location_id
-                                     JOIN users u      ON u.user_id = f.user_id
-                                     WHERE f.found_id = @id", AdminData.P("@id", id));
-
-                images = data.Read("SELECT image_url FROM found_item_image WHERE found_id = @id ORDER BY image_no",
-                                   AdminData.P("@id", id));
-
-                history = data.Read(@"SELECT rr.review_id, u.name AS admin_name, rr.decision, rr.review_date, rr.notes
-                                      FROM report_review rr
-                                      JOIN users u ON u.user_id = rr.admin_user_id
-                                      WHERE rr.found_id = @id
-                                      ORDER BY rr.review_date DESC", AdminData.P("@id", id));
+                table = "found_report";
+                idColumn = "found_id";
+                dateColumn = "date_found";
             }
 
-            if (report.Rows.Count == 0 && err_msg == "")
-                err_msg = data.LastError != "" ? data.LastError : "Report not found.";
+            string reportQuery = "SELECT r." + idColumn + " AS report_id, r.item_name, r.description, r.color, r." + dateColumn + @" AS report_date,
+                                         r.report_status, r.category_id, c.name AS category, u.name AS reported_by,
+                                         loc.building + ISNULL(' / ' + loc.floor, '') + ISNULL(' / ' + loc.room, '') AS location
+                                  FROM " + table + @" r
+                                  JOIN category c   ON c.category_id = r.category_id
+                                  JOIN location loc ON loc.location_id = r.location_id
+                                  JOIN users u      ON u.user_id = r.user_id
+                                  WHERE r." + idColumn + " = @id";
 
-            if (duplicates && report.Rows.Count > 0)
-                LoadDuplicates(Convert.ToInt32(report.Rows[0]["category_id"]), report.Rows[0]["item_name"].ToString() ?? "");
-        }
+            string imagesQuery = "SELECT image_url FROM found_item_image WHERE found_id = @id ORDER BY image_no";
 
-        // Screen 27 - "View potential duplicates" (also in queries.sql).
-        // Other reports of the same type, in the same category, with a similar name
-        // (one name contains the other), without the report that is open now.
-        private void LoadDuplicates(int catId, string keyword)
-        {
-            string query = type == "Lost"
-                ? @"SELECT l.lost_id AS report_id, l.item_name, l.date_lost AS report_date, l.report_status, u.name AS reported_by
-                    FROM lost_report l
-                    JOIN users u ON u.user_id = l.user_id
-                    WHERE l.category_id = @catId
-                      AND l.lost_id <> @id
-                      AND (l.item_name LIKE '%' + @keyword + '%' OR @keyword LIKE '%' + l.item_name + '%')
-                    ORDER BY l.date_lost DESC"
-                : @"SELECT f.found_id AS report_id, f.item_name, f.date_found AS report_date, f.report_status, u.name AS reported_by
-                    FROM found_report f
-                    JOIN users u ON u.user_id = f.user_id
-                    WHERE f.category_id = @catId
-                      AND f.found_id <> @id
-                      AND (f.item_name LIKE '%' + @keyword + '%' OR @keyword LIKE '%' + f.item_name + '%')
-                    ORDER BY f.date_found DESC";
+            string historyQuery = @"SELECT rr.review_id, u.name AS admin_name, rr.decision, rr.review_date, rr.notes
+                                    FROM report_review rr
+                                    JOIN users u ON u.user_id = rr.admin_user_id
+                                    WHERE rr." + idColumn + @" = @id
+                                    ORDER BY rr.review_date DESC";
 
-            possibleDuplicates = data.Read(query,
-                AdminData.P("@catId", catId),
-                AdminData.P("@id", id),
-                AdminData.P("@keyword", keyword));
+            // same type, same category and a similar name (one name contains the other)
+            string duplicatesQuery = "SELECT r." + idColumn + " AS report_id, r.item_name, r." + dateColumn + @" AS report_date,
+                                             r.report_status, u.name AS reported_by
+                                      FROM " + table + @" r
+                                      JOIN users u ON u.user_id = r.user_id
+                                      WHERE r.category_id = @catId
+                                        AND r." + idColumn + @" <> @id
+                                        AND (r.item_name LIKE '%' + @keyword + '%' OR @keyword LIKE '%' + r.item_name + '%')
+                                      ORDER BY r." + dateColumn + " DESC";
+
+            SqlConnection con = new SqlConnection(ConString);
+            try
+            {
+                con.Open();
+
+                // 1. the report
+                SqlCommand cmd = new SqlCommand(reportQuery, con);
+                cmd.Parameters.AddWithValue("@id", id);
+                SqlDataReader reader = cmd.ExecuteReader();
+                if (reader.Read())
+                {
+                    report = new AdminReport();
+                    report.type = type;
+                    report.report_id = (int)reader["report_id"];
+                    report.item_name = reader["item_name"].ToString()!;
+                    report.description = reader["description"].ToString()!;
+                    report.color = reader["color"].ToString()!;
+                    report.report_date = (DateTime)reader["report_date"];
+                    report.report_status = reader["report_status"].ToString()!;
+                    report.category_id = (int)reader["category_id"];
+                    report.category = reader["category"].ToString()!;
+                    report.location = reader["location"].ToString()!;
+                    report.reported_by = reader["reported_by"].ToString()!;
+                }
+                reader.Close();   // close it before the next query
+
+                if (report == null)
+                {
+                    err_msg = "Report not found.";
+                    return;
+                }
+
+                // 2. the images (found reports only)
+                if (type == "Found")
+                {
+                    cmd = new SqlCommand(imagesQuery, con);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        images.Add(reader["image_url"].ToString()!);
+                    }
+                    reader.Close();
+                }
+
+                // 3. the old reviews
+                cmd = new SqlCommand(historyQuery, con);
+                cmd.Parameters.AddWithValue("@id", id);
+                reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    AdminReview row = new AdminReview();
+                    row.review_id = (int)reader["review_id"];
+                    row.admin_name = reader["admin_name"].ToString()!;
+                    row.decision = reader["decision"].ToString()!;
+                    row.review_date = (DateTime)reader["review_date"];
+                    row.notes = reader["notes"].ToString()!;
+                    history.Add(row);
+                }
+                reader.Close();
+
+                // 4. "View potential duplicates"
+                if (duplicates)
+                {
+                    cmd = new SqlCommand(duplicatesQuery, con);
+                    cmd.Parameters.AddWithValue("@catId", report.category_id);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    cmd.Parameters.AddWithValue("@keyword", report.item_name);
+                    reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        AdminReport row = new AdminReport();
+                        row.report_id = (int)reader["report_id"];
+                        row.item_name = reader["item_name"].ToString()!;
+                        row.report_date = (DateTime)reader["report_date"];
+                        row.report_status = reader["report_status"].ToString()!;
+                        row.reported_by = reader["reported_by"].ToString()!;
+                        possibleDuplicates.Add(row);
+                    }
+                    reader.Close();
+                }
+            }
+            catch (SqlException ex)
+            {
+                err_msg = ex.Message;
+            }
+            finally
+            {
+                con.Close();
+            }
         }
     }
 }
