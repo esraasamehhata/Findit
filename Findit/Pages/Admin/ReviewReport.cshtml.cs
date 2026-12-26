@@ -87,12 +87,26 @@ namespace Findit.Pages.Admin
                                   WHERE " + idColumn + @" = @id
                                     AND report_status IN ('pending_review', 'approved', 'rejected')";
 
+            // tell the user who made the report about the decision
+            string notifyQuery = @"INSERT INTO notification (notification_id, type, message, sent_on, user_id)
+                                   SELECT (SELECT ISNULL(MAX(notification_id), 0) + 1 FROM notification),
+                                          'report_review', @message, @date, user_id
+                                   FROM " + table + " WHERE " + idColumn + " = @id";
+
+            string message = "Your " + this.type.ToLower() + " report \"" + report.item_name + "\" was " + this.decision;
+            if (this.notes != "")
+                message = message + ": " + this.notes;
+            else
+                message = message + ".";
+            if (message.Length > 500)
+                message = message.Substring(0, 500);   // notification.message is NVARCHAR(500)
+
             SqlConnection con = new SqlConnection(ConString);
             try
             {
                 con.Open();
 
-                // the INSERT and the UPDATE are saved together, or not at all
+                // the review, the new status and the notification are saved together, or not at all
                 SqlTransaction tr = con.BeginTransaction();
 
                 SqlCommand cmd = new SqlCommand(insertQuery, con, tr);
@@ -122,11 +136,17 @@ namespace Findit.Pages.Admin
                     }
                 }
 
+                cmd = new SqlCommand(notifyQuery, con, tr);
+                cmd.Parameters.AddWithValue("@message", message);
+                cmd.Parameters.AddWithValue("@date", DateTime.Now);
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.ExecuteNonQuery();
+
                 tr.Commit();
             }
             catch (SqlException ex)
             {
-                // closing the connection before Commit cancels both queries
+                // closing the connection before Commit cancels every query
                 err_msg = "The review was not saved: " + ex.Message;
                 return Page();
             }
