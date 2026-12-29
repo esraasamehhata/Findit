@@ -215,10 +215,20 @@ namespace Findit.Pages.Claims
                     SELECT lr.lost_id AS id, lr.item_name, c.name AS category_name,
                            l.building + ISNULL(' - ' + l.room, '') AS location_name,
                            lr.date_lost AS item_date, lr.report_status AS status,
-                           ISNULL(lr.description, '') AS details, 0 AS found_ref
+                           ISNULL(lr.description, '') AS details, 0 AS found_ref,
+                           ir.scheduled_collection_date, ir.collection_location, ir.return_date
                     FROM lost_report lr
                     JOIN category c ON lr.category_id = c.category_id
                     JOIN location l ON lr.location_id = l.location_id
+                    LEFT JOIN item_return ir ON ir.return_id =
+                         (SELECT MAX(r.return_id)
+                          FROM item_return r
+                          JOIN claim cl ON r.claim_id = cl.claim_id
+                          JOIN matches m ON m.found_id = cl.found_id
+                          WHERE m.lost_id = lr.lost_id
+                            AND m.match_status <> 'rejected'
+                            AND cl.claim_status = 'approved'
+                            AND cl.claimant_user_id = lr.user_id)
                     WHERE lr.user_id = @uid";
                 if (!string.IsNullOrWhiteSpace(Search))
                     sql += " AND (lr.item_name LIKE @q OR CAST(lr.lost_id AS VARCHAR) LIKE @q)";
@@ -244,8 +254,9 @@ namespace Findit.Pages.Claims
                 if (Tab != "claims" && (st == "approved" || st == "matched" || st == "in_storage"))
                     canModify = true;
 
+                // when and where to collect the item (lost reports and claims)
                 string collectionInfo = "";
-                if (Tab == "claims")
+                if (Tab != "found")
                 {
                     if (row["return_date"] != DBNull.Value)
                     {
@@ -257,7 +268,7 @@ namespace Findit.Pages.Claims
                         string schedLoc = row["collection_location"] == DBNull.Value ? "" : row["collection_location"].ToString() ?? "";
                         collectionInfo = string.IsNullOrWhiteSpace(schedLoc) ? schedDate : $"{schedDate} — {schedLoc}";
                     }
-                    else if (st == "approved")
+                    else if ((Tab == "claims" && st == "approved") || (Tab == "lost" && st == "matched"))
                     {
                         collectionInfo = "Not scheduled yet";
                     }
