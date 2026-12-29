@@ -6,6 +6,9 @@
     ViewData["Active"] = "Storage";
     ViewData["Role"] = "Staff";
 
+    // admins only read this page, so the storage links are for staff
+    bool isAdmin = Findit.Helpers.Access.GetRole(HttpContext) == Findit.Helpers.Access.RoleAdministrator;
+
     var timelineSteps = new[] { "pending_review", "approved", "in_storage", "claimed", "returned" };
     var currentStatus = Model.Report?.ReportStatus ?? "";
     var activeIndex = Array.IndexOf(timelineSteps, currentStatus);
@@ -352,11 +355,18 @@
 </style>
 
 <div class="frh-shell">
-    <a class="frh-back-link" asp-page="/Staff/UnclaimedItems">&lt; Back to unclaimed items</a>
+    @if (isAdmin)
+        {
+            <a class="frh-back-link" asp-page="/Staff/EscalatedClaims">&lt; Back to escalated claims</a>
+        }
+        else
+        {
+            <a class="frh-back-link" asp-page="/Staff/UnclaimedItems">&lt; Back to unclaimed items</a>
+        }
 
     <div class="frh-header">
         <h1 class="frh-title">Found report history</h1>
-        @if (Model.Report != null && canStoreOrRelocate)
+        @if (Model.Report != null && canStoreOrRelocate && !isAdmin)
         {
             <a asp-page="/Staff/RecordRecievedItem"
                asp-route-foundId="@Model.Report.FoundId"

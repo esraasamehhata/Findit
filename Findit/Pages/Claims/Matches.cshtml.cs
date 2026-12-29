@@ -159,7 +159,7 @@ namespace Findit.Pages.Claims
         private void LoadDropdowns()
         {
             DataTable lostTable = data.Read(
-                "SELECT lost_id, item_name FROM lost_report WHERE report_status IN ('approved', 'matched', 'pending_review') ORDER BY lost_id DESC");
+                "SELECT lost_id, item_name FROM lost_report WHERE report_status IN ('approved', 'matched') ORDER BY lost_id DESC");
 
             for (int i = 0; i < lostTable.Rows.Count; i++)
             {

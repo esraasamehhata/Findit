@@ -33,7 +33,8 @@ public class FoundReportHistoryModel : PageModel
 
     public IActionResult OnGet()
     {
-                var guard = Access.RequireRole(this, Access.RoleStaffMember);
+                // admins open this page (read only) from Escalated Claims
+        var guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
         if (guard != null) return guard;
         StaffUserId = Access.GetUserId(HttpContext)!.Value;
 

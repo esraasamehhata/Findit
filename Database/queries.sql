@@ -212,13 +212,23 @@ ORDER BY sent_on DESC;
 --     @q ('%text%') and @status are optional filters
 -- =====================================================================
 
--- 12.1 My lost reports
+-- 12.1 My lost reports (with the collection / return details of the owner's approved claim if any)
 SELECT lr.lost_id AS id, lr.item_name, c.name AS category_name,
        l.building + ISNULL(' - ' + l.room, '') AS location_name,
-       lr.date_lost AS item_date, lr.report_status AS status, ISNULL(lr.description, '') AS details
+       lr.date_lost AS item_date, lr.report_status AS status, ISNULL(lr.description, '') AS details,
+       ir.scheduled_collection_date, ir.collection_location, ir.return_date
 FROM   lost_report lr
 JOIN   category c ON lr.category_id = c.category_id
 JOIN   location l ON lr.location_id = l.location_id
+LEFT JOIN item_return ir ON ir.return_id =
+       (SELECT MAX(r.return_id)
+        FROM   item_return r
+        JOIN   claim cl ON r.claim_id = cl.claim_id
+        JOIN   matches m ON m.found_id = cl.found_id
+        WHERE  m.lost_id = lr.lost_id
+          AND  m.match_status <> 'rejected'
+          AND  cl.claim_status = 'approved'
+          AND  cl.claimant_user_id = lr.user_id)
 WHERE  lr.user_id = @uid
   AND  (@q IS NULL OR lr.item_name LIKE @q OR CAST(lr.lost_id AS VARCHAR) LIKE @q)
   AND  (@status IS NULL OR lr.report_status = @status)
@@ -434,9 +444,9 @@ ORDER BY sr.storage_id DESC;
 --     (screen 31 in the Administration Workspace opens this page too)
 -- =====================================================================
 
--- 17.1 Lost reports that can be matched
+-- 17.1 Lost reports that can be matched (approved by an admin)
 SELECT lost_id, item_name FROM lost_report
-WHERE  report_status IN ('approved', 'matched', 'pending_review')
+WHERE  report_status IN ('approved', 'matched')
 ORDER BY lost_id DESC;
 
 -- 17.2 Found reports that can be matched
