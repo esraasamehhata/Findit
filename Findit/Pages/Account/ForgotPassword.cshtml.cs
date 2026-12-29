@@ -11,11 +11,15 @@ public class ForgotPasswordModel : PageModel
 {
     private readonly DB _db;
     private readonly IConfiguration _config;
+    private readonly IWebHostEnvironment _env;
+    private readonly ILogger<ForgotPasswordModel> _logger;
 
-    public ForgotPasswordModel(DB db, IConfiguration config)
+    public ForgotPasswordModel(DB db, IConfiguration config, IWebHostEnvironment env, ILogger<ForgotPasswordModel> logger)
     {
         _db = db;
         _config = config;
+        _env = env;
+        _logger = logger;
     }
 
     [BindProperty] public string Email { get; set; } = "";
@@ -43,15 +47,30 @@ public class ForgotPasswordModel : PageModel
 
         string code = Random.Shared.Next(100000, 999999).ToString();
 
-        // Send the code by email first. If sending fails, nothing is saved.
-        try
+        string sentMessage = "A verification code has been sent to your email.";
+        bool emailReady = !string.IsNullOrWhiteSpace(_config["Email:Address"])
+                       && !string.IsNullOrWhiteSpace(_config["Email:AppPassword"]);
+
+        if (!emailReady && _env.IsDevelopment())
         {
-            SendEmail(Email.Trim(), code);
+            // Testing on the developer's computer without a Gmail account:
+            // the code is written in the console window only, never on the page.
+            _logger.LogWarning("Forgot Password code for {Email}: {Code}", Email.Trim(), code);
+            sentMessage = "Email is not set up on this computer. The code is in the application's console window.";
         }
-        catch (Exception)
+        else
         {
-            Message = "We could not send the email. Please try again later.";
-            return Page();
+            // Send the code by email first. If sending fails, nothing is saved.
+            try
+            {
+                SendEmail(Email.Trim(), code);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Forgot Password email was not sent.");
+                Message = "We could not send the email. Please try again later.";
+                return Page();
+            }
         }
 
         HttpContext.Session.SetString("ResetEmail", Email.Trim());
@@ -59,7 +78,7 @@ public class ForgotPasswordModel : PageModel
         HttpContext.Session.Remove("ResetVerified"); // a new code must be verified again
 
         CodeSent = true;
-        Message = "A verification code has been sent to your email.";
+        Message = sentMessage;
         return Page();
     }
 
@@ -80,7 +99,7 @@ public class ForgotPasswordModel : PageModel
     private void SendEmail(string toAddress, string code)
     {
         string sender = _config["Email:Address"]!;
-        string appPassword = _config["Email:AppPassword"]!;
+        string appPassword = _config["Email:AppPassword"]!.Replace(" ", "");   // Google shows it in groups of 4
 
         using var smtp = new SmtpClient("smtp.gmail.com", 587)
         {
