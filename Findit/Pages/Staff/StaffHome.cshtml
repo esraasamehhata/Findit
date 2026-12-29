@@ -527,7 +527,7 @@
                                 <td>
                                     @if (string.Equals(claim.Status, "escalated", StringComparison.OrdinalIgnoreCase))
                                     {
-                                        <a asp-page="/Staff/EscalatedClaims" class="sh-btn-ghost">Review</a>
+                                        <a asp-page="/Claims/VerifyClaim" asp-route-claimId="@claim.ClaimId" class="sh-btn-ghost">Review</a>
                                     }
                                     else
                                     {
